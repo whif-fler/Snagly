@@ -3,9 +3,9 @@
 This guide deploys the cloud app to an Oracle Cloud VM with Docker Compose and
 Cloudflare Tunnel. It assumes a fresh Ubuntu 24.04 LTS host.
 
-> **Status:** the image is built in CI, but the steps below were not executed
-> against a real Oracle account during development. Verify each step, especially
-> DNS, TLS, restore and the real yt-dlp engine, before inviting users.
+> **Status:** the image is built in CI and the public instance runs on Oracle
+> Cloud. Verify each step on your own host, especially DNS, TLS, restore and the
+> real yt-dlp engine, before inviting users.
 
 ## 1. Choose the VM
 
@@ -91,8 +91,8 @@ sudo mkdir -p /opt/snagly
 sudo chown "$USER":"$USER" /opt/snagly
 git clone https://github.com/whif-fler/Snagly.git /opt/snagly
 cd /opt/snagly
-# Use the verified release tag, branch or commit SHA. No v2.0.0 tag is created
-# until the host deployment checks below have passed.
+# Use the release tag or commit SHA you verified. If the repository has no
+# version tag yet, use the commit SHA from the release you tested.
 git checkout <release-tag-or-commit>
 
 cp .env.example .env
@@ -145,8 +145,8 @@ curl -fsS http://127.0.0.1:4174/healthz
 
 Expected JSON includes `"ok":true`, the version and the engine.
 
-The service binds only to `127.0.0.1:4174`. That is intentional; do not change it
-to `0.0.0.0`.
+The published host port is only `127.0.0.1:4174`. That is intentional; do not
+change it to `0.0.0.0`.
 
 ## 7. Cloudflare Tunnel
 
@@ -244,7 +244,7 @@ Take a backup first. Migrations are forward-only.
 cd /opt/snagly
 ./scripts/backup.sh
 git fetch --tags
-git checkout v2.x.y
+git checkout <release-tag-or-commit>
 docker compose build --pull
 docker compose up -d
 docker compose ps
@@ -361,9 +361,12 @@ a remote host, use an SSH tunnel or set it to `false` only for local testing.
 
 **Downloads fail with a YouTube sign-in check**
 
-Cloud mode deliberately does not use personal cookies. Update the pinned
-`YTDLP_VERSION`, rebuild, and consider a different egress IP if YouTube blocks the
-VM. Do not copy personal cookies onto a shared server.
+Cloud mode is guest by default. Update the pinned `YTDLP_VERSION`, rebuild, and
+consider a different egress IP if YouTube blocks the VM. You can also configure
+the optional server-side `SNAGLY_COOKIES_FILE` described in
+[Configuration](CONFIGURATION.md#youtube-cookies); that file is a shared login
+credential for the whole instance, so protect it and never commit it. Do not copy
+personal browser cookies onto a shared server.
 
 **Disk fills up**
 

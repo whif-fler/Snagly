@@ -10,14 +10,16 @@ version bump. The TypeScript contract lives in
 - Cloud: `https://<your-host>` (behind Cloudflare Tunnel)
 - Local development: `http://127.0.0.1:4174`
 
-The local Windows app (`server.js`) keeps its original unversioned API and does
-not implement `/api/session` or the delivery routes below.
+The local Windows app (`server.js`) keeps its original API. It answers
+`GET /api/session` with `mode: 'local'` so the shared UI can identify the runtime,
+but it does not implement anonymous cloud sessions, CSRF or the delivery routes
+below.
 
 ## Authentication
 
-1. `GET /api/session` creates an anonymous user/session if needed and returns a
-   CSRF token. The session cookie is `snagly_sid`, `HttpOnly`, `SameSite=Lax`,
-   and `Secure` when configured.
+1. On the cloud server, `GET /api/session` creates an anonymous user/session if
+   needed and returns a CSRF token. The session cookie is `snagly_sid`,
+   `HttpOnly`, `SameSite=Lax`, and `Secure` when configured.
 2. Send the cookie on every request.
 3. Send `X-CSRF-Token: <csrfToken>` on every `POST`, `PUT`, `PATCH` or `DELETE`.
 4. Unsafe requests must use `Content-Type: application/json`, must not be
@@ -48,21 +50,27 @@ need authentication.
 
 ## Capabilities
 
-`GET /api/session` and `GET /api/config` return:
+`GET /api/session` and `GET /api/config` both include a `capabilities` object:
 
 ```json
 {
-  "mode": "cloud",
-  "localFolderPicker": false,
-  "serverTagEditing": true,
-  "fileSystemAccess": true,
-  "standardDownloads": true,
-  "zipDownload": true,
-  "arbitraryServerPaths": false
+  "capabilities": {
+    "mode": "cloud",
+    "localFolderPicker": false,
+    "serverTagEditing": true,
+    "fileSystemAccess": true,
+    "standardDownloads": true,
+    "zipDownload": true,
+    "arbitraryServerPaths": false
+  },
+  "retentionHours": 24
 }
 ```
 
-The client must hide a feature when its capability is `false`.
+`GET /api/config` is unauthenticated and returns `apiVersion`, `mode`,
+`capabilities`, `retentionHours` and a small limits subset. `GET /api/session`
+adds the user ID, CSRF token and the full limits. The client must hide a feature
+when its capability is `false`.
 
 ## Session
 

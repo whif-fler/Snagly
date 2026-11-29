@@ -11,6 +11,8 @@ HTML/CSS/JS, Node's standard library, SQLite, and a single container.
 - Do not commit `data/`, `.env`, `cookies.txt`, SQLite files, downloaded media,
   session tokens or secrets.
 - Do not weaken a security check, test or limit to make a test pass.
+- Do not document a feature as available unless the code implements it. Update the
+  relevant guide in `docs/` when behaviour changes.
 
 ## Setup
 
@@ -67,6 +69,9 @@ npm test
   yt-dlp or FFmpeg.
 - Real download smoke tests are manual. If you add one, keep it out of the default
   `npm test` run and document the environment it needs.
+
+See [docs/TESTING.md](docs/TESTING.md) for the full suite layout and manual smoke
+checklist.
 
 When fixing a security issue, add a regression test that fails without the fix.
 When changing the API shape, update `packages/contracts/contracts.ts` and

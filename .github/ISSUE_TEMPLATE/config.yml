@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/whif-fler/Snagly/security/advisories/new
+    about: Report vulnerabilities privately. Do not open a public issue.
+  - name: Troubleshooting guide
+    url: https://github.com/whif-fler/Snagly/blob/main/docs/TROUBLESHOOTING.md
+    about: Check common setup, download and deployment failures first.
+  - name: Getting started
+    url: https://github.com/whif-fler/Snagly/blob/main/docs/GETTING-STARTED.md
+    about: Install Node, yt-dlp and FFmpeg, or run the cloud app with Docker.

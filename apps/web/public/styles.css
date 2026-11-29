@@ -976,6 +976,14 @@ button { cursor: pointer; }
   line-height: 1.35;
 }
 .tile-meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.tile-folder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--faint);
+}
 .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
 .status-dot.running { background: var(--signal); }
 .status-dot.done { background: #34C759; }
@@ -1577,6 +1585,47 @@ button { cursor: pointer; }
 .access-notice-copy strong { font-size: 13px; font-weight: 600; }
 .access-notice-copy span { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
 .access-notice .quiet-button { border-color: color-mix(in srgb, var(--warning) 40%, var(--hairline)); }
+
+.connection-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+  padding: 13px 16px;
+  border: 1px solid color-mix(in srgb, var(--warning) 32%, var(--hairline));
+  border-radius: 13px;
+  background: var(--warning-soft);
+}
+.connection-banner.is-checking {
+  border-color: var(--hairline);
+  background: var(--surface);
+}
+.connection-banner-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  color: var(--warning);
+}
+.connection-banner.is-checking .connection-banner-icon { color: var(--signal); }
+.connection-banner-icon svg { width: 20px; height: 20px; }
+.connection-banner-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.connection-banner-copy strong { font-size: 13px; font-weight: 600; }
+.connection-banner-copy span { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.connection-banner .quiet-button { flex: none; }
+
+@media (max-width: 560px) {
+  .connection-banner { align-items: flex-start; flex-wrap: wrap; }
+  .connection-banner-copy { flex-basis: calc(100% - 42px); }
+  .connection-banner .quiet-button { margin-left: 42px; }
+}
 
 .activity-card { align-items: flex-start; }
 .activity-actions { display: flex; flex-direction: column; gap: 8px; flex: none; }

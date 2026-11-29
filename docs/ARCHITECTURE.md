@@ -17,15 +17,15 @@ matter for security and operations.
 
 ## Runtime modes
 
-| Mode  | Entrypoint                                    | Storage                      | Delivery                                           |
-| ----- | --------------------------------------------- | ---------------------------- | -------------------------------------------------- |
-| Local | `server.js`                                   | `data/state.json`            | Writes to a chosen Windows folder                  |
-| Cloud | `apps/server/src/main.js`                     | SQLite + `data/cloud/users/` | Signed file/ZIP URLs, optional browser folder save |
-| Test  | `apps/server` with `SNAGLY_MEDIA_ENGINE=mock` | Temporary directory          | Same as cloud                                      |
+| Mode  | Entrypoint                                    | Storage                  | Delivery                                           |
+| ----- | --------------------------------------------- | ------------------------ | -------------------------------------------------- |
+| Local | `server.js`                                   | `data/state.json`        | Writes to a chosen Windows folder                  |
+| Cloud | `apps/server/src/main.js`                     | SQLite + `<data>/users/` | Signed file/ZIP URLs, optional browser folder save |
+| Test  | `apps/server` with `SNAGLY_MEDIA_ENGINE=mock` | Temporary directory      | Same as cloud                                      |
 
-The browser UI is identical. It calls `GET /api/session`; the local server does
-not implement that route, so the UI stays in local mode. The cloud server
-returns capability flags, and the UI hides or relabels controls that cannot work.
+The browser UI is identical. It calls `GET /api/session`; the local server answers
+with `mode: 'local'`, the cloud server with `mode: 'cloud'` plus capability flags,
+and the UI hides or relabels controls that cannot work.
 
 ## Workspace layout
 
@@ -149,7 +149,8 @@ hand to a download manager, but they should not be logged or shared.
 
 ## Security boundaries
 
-- Cloudflare Tunnel terminates public TLS; the container binds to loopback.
+- Cloudflare Tunnel terminates public TLS; the host publishes the container only
+  on loopback.
 - `Host` must be in `SNAGLY_ALLOWED_HOSTS` (or the public origin host).
 - `Origin` must match the request host or the configured public origin.
 - All unsafe API calls require a per-session CSRF token.
@@ -160,9 +161,10 @@ hand to a download manager, but they should not be logged or shared.
 - Thumbnails come from an allow-list, with redirects disabled and a byte cap.
 - yt-dlp and FFmpeg run without a shell; arguments are arrays, output is capped,
   and process trees are killed on timeout/cancel.
-- Neither mode reads `cookies.txt` or browser cookie stores. Cloud mode also
-  rejects arbitrary paths and returns `403` for the local-only `/api/open`,
-  `/api/browse` and `/api/tags/edit` endpoints.
+- Neither mode reads browser cookie stores. Local mode never reads a
+  `cookies.txt`; cloud mode reads one only when the operator sets
+  `SNAGLY_COOKIES_FILE`. Cloud mode also rejects arbitrary paths and returns `403`
+  for the local-only `/api/open`, `/api/browse` and `/api/tags/edit` endpoints.
 
 ## Failure and recovery
 

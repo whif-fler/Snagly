@@ -1,6 +1,6 @@
 # Snagly Privacy Policy
 
-**Last updated: 27 November 2026**
+**Last updated: 29 November 2026**
 
 Snagly has two modes. They handle data differently, so this policy describes both.
 
@@ -10,8 +10,7 @@ Snagly has two modes. They handle data differently, so this policy describes bot
   you or an operator you trust — runs on a server. That operator can access the
   server and its stored files.
 
-Snagly contains no analytics, telemetry, advertising or third-party scripts in
-either mode.
+Snagly contains no advertising and no advertising trackers.
 
 ## The short version
 
@@ -20,7 +19,7 @@ either mode.
 - Everything stays on your computer.
 - Snagly sets no cookies and has no sessions.
 - The only outbound traffic is to YouTube/Google, for links you paste.
-- Snagly is guest-only: it never reads browser cookies or a `cookies.txt` export.
+- Local mode is guest-only: it never reads browser cookies or a `cookies.txt` export.
 
 ### Cloud mode
 
@@ -59,6 +58,7 @@ Local mode sets **no cookies** and has **no server-side session**.
 | `<data>/users/<user>/<job>/`                          | Downloaded media files                                                         | Server-side processing and delivery                     |
 | `<data>/cache/thumbs/`                                | Cached thumbnails                                                              | Avoids repeat requests and keeps the browser off Google |
 | `<data>/.download-secret` or `SNAGLY_DOWNLOAD_SECRET` | HMAC key for download links                                                    | Signs expiring file/ZIP URLs                            |
+| Operator-configured `cookies.txt` (optional)          | YouTube session cookies shared by the instance                                 | Reduces YouTube bot checks; off by default              |
 | Browser cookie `snagly_sid`                           | Random session token                                                           | Identifies the anonymous user                           |
 | Browser `localStorage` / IndexedDB                    | Theme, saved-track flags, optional folder handle                               | UI state and browser folder saving                      |
 
@@ -70,14 +70,23 @@ use it until it expires, so treat those URLs as secrets.
 metadata, and can inspect logs and backups. If you are not the operator, ask them
 how long data is kept and who can access it.
 
-Cloud mode never reads personal cookie stores or `cookies.txt`, and it does not
-accept local filesystem paths from the browser.
+Cloud mode never reads your browser's cookie store or accepts a cookie file from
+the browser, and it does not accept local filesystem paths from the browser. A
+cloud operator may optionally place a `cookies.txt` on the server and set
+`SNAGLY_COOKIES_FILE`; that file is a shared login credential for the instance,
+not something Snagly collects from you.
 
 ## Cookies and YouTube access
 
-Snagly is **guest-only in both modes**. It never reads browser cookie stores or a
-`cookies.txt` export, and it never asks for a Google password or OAuth token. It
-does not use a YouTube account at all.
+Snagly never reads your browser's cookie store, never asks for a Google password
+and never uses Google OAuth. Local mode is guest-only and does not use a
+`cookies.txt` at all.
+
+Cloud mode is guest by default. The operator can opt in to a server-side
+`cookies.txt` by setting `SNAGLY_COOKIES_FILE`. That file belongs to the operator,
+is shared by every user of the instance, and is never uploaded by your browser.
+If you are a user of someone else's instance, ask the operator whether this is
+enabled.
 
 Public videos work without an account. Age-restricted, private, members-only and
 bot-checked videos may fail; Snagly reports the failure instead of falling back to
@@ -97,8 +106,8 @@ server-side session.
 | Cloudflare / hosting provider | Normal network metadata (IP, TLS, request timing)           | Every cloud request                    |
 | GitHub                        | A normal web request                                        | Only if you click a repository link    |
 
-Local mode sends nothing to the developer. Cloud mode sends nothing to the
-developer either; the operator is the party running the server.
+Local mode sends nothing to the developer. In cloud mode the operator is the party
+running the server and controls its data.
 
 **Export history** creates a CSV only when you click the button. In local mode it
 contains full file paths, which can reveal your Windows username and folder
@@ -110,7 +119,7 @@ sharing.
 ### Local mode
 
 - History/settings: close Snagly and delete `data/`.
-- Cache/thumbnails: **Clear cache** or delete `data/cache/`.
+- Cache/thumbnails: **Clear preview cache** or delete `data/cache/`.
 - Media: delete the files in your save folder, or use the library's delete actions.
 - Browser preferences: clear site data for the local address.
 

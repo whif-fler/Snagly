@@ -1,0 +1,58 @@
+name: Feature request
+description: Suggest a change or a new capability.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Snagly deliberately stays small: vanilla HTML/CSS/JS, Node's standard
+        library, SQLite and a single container. Explain the problem before the
+        implementation, and note any trade-offs.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Local mode
+        - Cloud mode
+        - Downloads and formats
+        - Library and settings
+        - Deployment and operations
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the current limitation and who it affects.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: What should Snagly do instead?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing workarounds, simpler options, or reasons to do nothing.
+  - type: textarea
+    id: impact
+    attributes:
+      label: Compatibility and security impact
+      description: Does this affect the API, database schema, cookies, retention, limits or the single-container constraint?
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and the documentation.
+          required: true
+        - label: This request does not require a new framework, bundler or microservice without a clear trade-off.
+          required: true

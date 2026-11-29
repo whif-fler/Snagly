@@ -31,6 +31,7 @@ tokens, download tokens or personal media in a report.
 - Download capability URLs (HMAC tokens).
 - Per-user job metadata and media files.
 - The signing secret in `/data/.download-secret` (or `SNAGLY_DOWNLOAD_SECRET`).
+- The optional `cookies.txt` configured through `SNAGLY_COOKIES_FILE`.
 - The host's network and the operator's cloud credentials (out of scope for the
   app, but relevant to deployment).
 
@@ -101,11 +102,9 @@ cross-site` is rejected.
 
 ### Output and browser hardening
 
-- CSP: `default-src 'self'`, no inline scripts, no frames, and no third-party
-  sources except the Cloudflare Web Analytics beacon
-  (`script-src https://static.cloudflareinsights.com`,
-  `connect-src https://cloudflareinsights.com`). `object-src 'none'`,
-  `base-uri 'none'`, `form-action 'none'`.
+- CSP: `default-src 'self'`, no inline scripts and no frames. Any third-party
+  endpoint must be explicitly allow-listed. `object-src 'none'`, `base-uri 'none'`,
+  `form-action 'none'`.
 - `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
   `Referrer-Policy: no-referrer`, COOP/CORP same-origin, restrictive
   `Permissions-Policy`, and HSTS when secure cookies are enabled.
@@ -153,7 +152,9 @@ cross-site` is rejected.
 ### Secrets and dependencies
 
 - `.env`, `cookies.txt`, `data/`, SQLite files and the signing secret are
-  gitignored.
+  gitignored. An optional server-side `cookies.txt` is a live credential: it must
+  be writable by the container user, readable only by that user, and never copied
+  into an image or a backup that is shared publicly.
 - `.env.example` contains no real secrets.
 - Logs are structured JSON and do not include cookies, CSRF tokens, download
   tokens, passwords or file contents. Error responses are generic for 5xx.
@@ -201,15 +202,16 @@ limitations below are design constraints, not hidden defects.
    and data. Keep the image and yt-dlp pinned/updated; do not run untrusted
    plug-ins.
 5. **YouTube blocking.** The server's IP may be challenged or rate-limited.
-   Cloud mode may use one operator-managed cookie file; visitors never supply
-   cookies, and availability is not guaranteed.
+   Cloud mode is guest by default; the operator may opt in to a shared,
+   server-side `cookies.txt`, which reduces bot checks but concentrates risk in
+   one credential. Availability is not guaranteed.
 6. **Single-instance SQLite.** Multiple replicas would break queue and cleanup
    assumptions. Do not scale horizontally.
 7. **Browser capability.** Folder saving requires the File System Access API
    (Chromium). Other browsers use standard/ZIP downloads.
-8. **Deployment not exercised here.** The development environment had no Docker
-   CLI and no Oracle account. CI builds the image; the operator must verify the
-   host, DNS, TLS, backup and restore before inviting users.
+8. **Deployment is operator-specific.** The image is built in CI and the public
+   instance runs on Oracle Cloud, but every operator's DNS, TLS, backup and
+   restore path differs. Verify your own host before inviting users.
 9. **Local mode unchanged.** The local app still listens on loopback and uses the
    Windows filesystem. Do not expose `server.js` to a network.
 
@@ -221,6 +223,9 @@ limitations below are design constraints, not hidden defects.
 - [ ] Cloudflare Access or another auth layer protects a public instance.
 - [ ] Backups are tested; restore requires `FORCE=1` and replaces all data.
 - [ ] Retention and size limits match the VM's disk.
+- [ ] If `SNAGLY_COOKIES_FILE` is enabled, the file is mode `600`, owned by uid
+      1000, excluded from backups shared outside the operator, and understood to
+      be a shared YouTube credential.
 - [ ] Logs are shipped/rotated and never contain tokens or cookies.
 - [ ] A manual real-engine download works before inviting users.
 - [ ] The legal basis for storing/downloading content is understood.

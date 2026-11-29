@@ -72,11 +72,11 @@
         Snagly runs locally on your computer by default. This page explains both
         the local app and the optional self-hosted cloud mode.
       </p>
-      <p class="policy-date">Last updated 27 November 2026</p>
+      <p class="policy-date">Last updated 29 November 2026</p>
 
       <div class="policy-summary" id="policySummary">
         <ul>
-          <li>No account, no analytics, no telemetry, no ads.</li>
+          <li>No account, no ads, and no advertising trackers.</li>
           <li>Local mode stores everything on this computer and sets no cookies.</li>
           <li>Cloud mode stores jobs and files on the server for a limited time.</li>
           <li>Traffic goes only to YouTube/Google for links you paste.</li>
@@ -141,7 +141,7 @@
           only connects to this computer.
         </p>
         <p>
-          <strong>YouTube access is guest-only.</strong> Snagly never reads browser
+          <strong>Local YouTube access is guest-only.</strong> It never reads browser
           cookies or a <code>cookies.txt</code> export, and it never sends your
           Google credentials anywhere. Public videos work without an account;
           age-restricted, private, members-only and bot-checked videos may fail.
@@ -154,10 +154,12 @@
 
         <h3>Cookies</h3>
         <p>
-          Local mode sets no cookies and has no login session. Snagly is guest-only,
+          Local mode sets no cookies and has no login session. It is guest-only,
           so <code>yt-dlp</code> does not read your browser cookies or a
-          <code>cookies.txt</code> file. Cloud mode uses only the
-          <code>snagly_sid</code> session cookie described below.
+          <code>cookies.txt</code> file. Cloud mode sets only the
+          <code>snagly_sid</code> session cookie described below. A cloud operator
+          may separately configure a YouTube <code>cookies.txt</code> on the
+          server; that is not a browser cookie and is never supplied by you.
         </p>
 
         <h3>Deleting local data</h3>
@@ -222,6 +224,11 @@
                 <td>Keeps your library separate from other users</td>
               </tr>
               <tr>
+                <td>Server <code>cookies.txt</code> (optional)</td>
+                <td>YouTube session cookies configured by the operator</td>
+                <td>Reduces YouTube bot checks; off by default and shared by the instance</td>
+              </tr>
+              <tr>
                 <td>Browser storage</td>
                 <td>Theme, saved-track flags, optional folder handle</td>
                 <td>UI state and folder saving</td>
@@ -251,12 +258,18 @@
 
         <h3>Cookies and YouTube</h3>
         <p>
-          Cloud mode does <strong>not</strong> read personal browser cookies or a
-          <code>cookies.txt</code> file. The only Snagly cookie is the
+          Cloud mode does <strong>not</strong> read your personal browser cookies
+          or accept a cookie file from your browser. The only Snagly cookie is the
           <code>snagly_sid</code> session cookie, which is <code>HttpOnly</code>,
           <code>SameSite=Lax</code> and <code>Secure</code> when HTTPS is enabled.
           The server contacts YouTube and thumbnail hosts using its own IP address.
-          Your personal YouTube sign-in is not used.
+        </p>
+        <p>
+          The operator may optionally configure a server-side
+          <code>cookies.txt</code> through <code>SNAGLY_COOKIES_FILE</code> to
+          reduce YouTube bot checks. That file is a shared login credential for the
+          whole instance. Your own YouTube sign-in is never used. Ask the operator
+          whether it is enabled.
         </p>
 
         <h3>What leaves the server</h3>
@@ -327,6 +340,6 @@
 
     <script src="/ui-mode.js"></script>
     <script src="/privacy.js"></script>
-    <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "11da02d95d284913a96a14cf3ae6e5c6"}'></script><!-- End Cloudflare Web Analytics -->
+    <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "11da02d95d284913a96a14cf3ae6e5c6"}'></script>
   </body>
 </html>

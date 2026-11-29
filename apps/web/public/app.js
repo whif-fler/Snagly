@@ -17,6 +17,10 @@ const ui = {
   connectionButton: $('connectionButton'),
   connectionLabel: $('connectionLabel'),
   connectionDot: $('connectionDot'),
+  connectionBanner: $('connectionBanner'),
+  connectionBannerTitle: $('connectionBannerTitle'),
+  connectionBannerText: $('connectionBannerText'),
+  connectionRetry: $('connectionRetry'),
   stageRail: $('stageRail'),
   accessNotice: $('accessNotice'),
   accessNoticeText: $('accessNoticeText'),
@@ -169,15 +173,20 @@ let settingsReturnFocus = null;
 let activeSettingsTab = 'general';
 let localRootDirty = false;
 
-// Cloud mode is detected from /api/session. The legacy local server does not
-// expose it, so every branch below falls back to the original local behaviour.
+const DEFAULT_CAPABILITIES = {
+  localFolderPicker: true,
+  fileSystemAccess: false,
+  serverTagEditing: true
+};
+
+// Runtime identity comes only from /api/session. "unknown" means the server has
+// not identified itself yet, so the UI must not borrow local-only copy or
+// controls while it waits.
 const cloud = {
-  mode: 'local',
-  capabilities: {
-    localFolderPicker: true,
-    fileSystemAccess: false,
-    serverTagEditing: true
-  },
+  mode: 'unknown',
+  connection: 'checking',
+  error: '',
+  capabilities: { ...DEFAULT_CAPABILITIES },
   csrfToken: '',
   retentionHours: null,
   limits: null
@@ -361,26 +370,94 @@ function markSaved(trackId, value = true, folderName = '') {
 const supportsDirectoryPicker =
   typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
 
-const bootstrapped = bootstrap();
+let reconnectTimer = null;
+let reconnectAttempt = 0;
+
+const bootstrapped = bootstrap().then((result) => {
+  if (result.mode === 'unknown') scheduleReconnect();
+  return result;
+});
+
+function applySession(result) {
+  if (result.mode === 'cloud') {
+    cloud.mode = 'cloud';
+    cloud.connection = 'connected';
+    cloud.error = '';
+    cloud.capabilities = { ...DEFAULT_CAPABILITIES, ...(result.data?.capabilities || {}) };
+    cloud.csrfToken = result.data?.csrfToken || '';
+    cloud.retentionHours = result.data?.retentionHours || null;
+    cloud.limits = result.data?.limits || null;
+    reconnectAttempt = 0;
+    return;
+  }
+  if (result.mode === 'local') {
+    cloud.mode = 'local';
+    cloud.connection = 'connected';
+    cloud.error = '';
+    cloud.capabilities = { ...DEFAULT_CAPABILITIES, ...(result.data?.capabilities || {}) };
+    cloud.csrfToken = '';
+    cloud.retentionHours = null;
+    cloud.limits = null;
+    reconnectAttempt = 0;
+    return;
+  }
+  cloud.mode = 'unknown';
+  cloud.connection = 'disconnected';
+  cloud.error = result.error || 'The server could not be reached.';
+  cloud.capabilities = { ...DEFAULT_CAPABILITIES };
+  cloud.csrfToken = '';
+  cloud.retentionHours = null;
+  cloud.limits = null;
+}
 
 async function bootstrap() {
-  try {
-    const res = await fetch('/api/session', {
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
-      cache: 'no-store'
-    });
-    if (!res.ok) return;
-    const data = await res.json();
-    if (!data || data.capabilities?.mode !== 'cloud') return;
-    cloud.mode = 'cloud';
-    cloud.capabilities = data.capabilities;
-    cloud.csrfToken = data.csrfToken || '';
-    cloud.retentionHours = data.retentionHours || null;
-    cloud.limits = data.limits || null;
-  } catch {
-    // Local mode, or the server is temporarily unreachable.
-  }
+  cloud.connection = 'checking';
+  cloud.error = '';
+  renderConnectionBanner();
+  const result = await SnaglyMode.probeSession({ timeoutMs: SnaglyMode.SESSION_TIMEOUT_MS });
+  applySession(result);
+  renderConnectionBanner();
+  return result;
+}
+
+function scheduleReconnect() {
+  if (reconnectTimer) return;
+  const delay = Math.min(30000, 1500 * 2 ** reconnectAttempt);
+  reconnectAttempt = Math.min(reconnectAttempt + 1, 5);
+  reconnectTimer = setTimeout(async () => {
+    reconnectTimer = null;
+    const result = await bootstrap();
+    if (result.mode === 'unknown') {
+      scheduleReconnect();
+      return;
+    }
+    afterConnected();
+  }, delay);
+}
+
+function afterConnected() {
+  reconnectAttempt = 0;
+  renderConnectionBanner();
+  renderSettings();
+  renderLibrary();
+  applyMode();
+  loadFormats();
+  loadVideoFormats();
+  refresh();
+  connectEvents();
+  if (cloud.mode === 'cloud') loadSaveHandle();
+}
+
+function markDisconnected(message) {
+  cloud.mode = 'unknown';
+  cloud.connection = 'disconnected';
+  cloud.error = message || 'The server could not be reached.';
+  cloud.capabilities = { ...DEFAULT_CAPABILITIES };
+  renderConnectionBanner();
+  renderSettings();
+  renderLibrary();
+  updateDownloadButton();
+  scheduleReconnect();
 }
 
 const WAVE_HEIGHTS = [
@@ -441,7 +518,11 @@ let sessionExpiredNoticeShown = false;
 function renewSession() {
   if (!sessionRenewal) {
     sessionRenewal = bootstrap()
-      .then(() => {
+      .then((result) => {
+        if (result.mode === 'unknown') {
+          scheduleReconnect();
+          return;
+        }
         if (sessionExpiredNoticeShown) return;
         sessionExpiredNoticeShown = true;
         toast(
@@ -1163,9 +1244,23 @@ function renderDestination() {
 
 function renderConnection() {
   const issue = findAuthProblem();
-  ui.connectionLabel.textContent = 'YouTube: Guest';
+  ui.connectionLabel.textContent = 'YouTube access';
   ui.connectionButton.className = `connection-pill ${issue ? 'is-attention' : 'is-off'}`;
-  ui.connectionButton.title = 'Guest access. Open YouTube access details.';
+  ui.connectionButton.title = 'Open YouTube access details.';
+}
+
+function renderConnectionBanner() {
+  const runtime = SnaglyMode.runtimeOf(cloud);
+  if (runtime !== 'unknown') {
+    ui.connectionBanner.hidden = true;
+    return;
+  }
+  const checking = cloud.connection === 'checking';
+  ui.connectionBanner.hidden = false;
+  ui.connectionBanner.classList.toggle('is-checking', checking);
+  ui.connectionBannerTitle.textContent = checking ? 'Connecting to Snagly' : 'Snagly is not connected';
+  ui.connectionBannerText.textContent = SnaglyMode.connectionMessage(cloud);
+  ui.connectionRetry.hidden = checking;
 }
 
 const AUTH_ERROR_RE =
@@ -1191,14 +1286,14 @@ function renderAccessNotice() {
     return;
   }
   ui.accessNoticeText.textContent =
-    "Guest mode can't open age-restricted, private, members-only or bot-checked videos. Snagly does not use a YouTube sign-in, so try another public link.";
+    'YouTube blocked this request. Age-restricted, private, members-only or bot-checked videos may need a server-side cookie file configured by the operator. Try another public link.';
   ui.accessNotice.hidden = false;
 }
 
 function renderSettings() {
   if (cloud.mode === 'cloud') {
     renderCloudSave();
-  } else {
+  } else if (cloud.mode === 'local') {
     ui.saveRow.hidden = false;
     ui.browse.hidden = false;
     if (ui.publicVideosNote) ui.publicVideosNote.hidden = true;
@@ -1217,13 +1312,27 @@ function renderSettings() {
       ? 'Downloader tools were not found. Check the README for setup.'
       : 'Runs on this computer — nothing is uploaded. Only download audio you have rights to.';
     ui.hint.classList.toggle('is-warning', toolsMissing);
+  } else {
+    // Unknown runtime: hide every local-only control and claim until the
+    // server has identified itself.
+    ui.saveRow.hidden = true;
+    ui.browse.hidden = true;
+    if (ui.publicVideosNote) ui.publicVideosNote.hidden = true;
+    if (ui.connectionButton) ui.connectionButton.hidden = true;
+    if (ui.connectionsTab) ui.connectionsTab.hidden = true;
+    if (ui.footerNote) ui.footerNote.textContent = 'Checking this Snagly server…';
+    ui.hint.textContent = 'Waiting for this Snagly server.';
+    ui.hint.classList.remove('is-warning');
   }
+  renderConnectionBanner();
   renderConnection();
   renderSettingsDialog();
 }
 
 function renderSettingsDialog() {
-  const isCloud = SnaglyMode.modeOf(cloud) === 'cloud';
+  const runtime = SnaglyMode.runtimeOf(cloud);
+  const isCloud = runtime === 'cloud';
+  const isLocal = runtime === 'local';
   const hours = SnaglyMode.retentionHours(cloud);
   const hoursText = SnaglyMode.hoursLabel(hours);
   const showConnections = SnaglyMode.showConnectionsTab(cloud);
@@ -1231,40 +1340,52 @@ function renderSettingsDialog() {
   const nav = ui.settingsModal.querySelector('.settings-nav');
   if (nav) nav.classList.toggle('is-cloud', !showConnections);
   if (!showConnections && activeSettingsTab === 'connections') setSettingsTab('general');
-  ui.settingsMode.textContent = isCloud ? 'Cloud server · anonymous session' : 'Local app · this computer';
+  ui.settingsMode.textContent = isCloud
+    ? 'Cloud server · anonymous session'
+    : isLocal
+      ? 'Local app · this computer'
+      : 'Checking connection…';
   ui.settingsFootNote.textContent = isCloud
     ? `Server copies expire after ${hoursText}.`
-    : 'Local files stay on this computer.';
+    : isLocal
+      ? 'Local files stay on this computer.'
+      : 'Waiting for this Snagly server.';
   ui.cloudStorageSection.hidden = !isCloud;
-  ui.localStorageSection.hidden = isCloud;
+  ui.localStorageSection.hidden = !isLocal;
   ui.retentionRow.hidden = !isCloud;
   ui.settingsRetentionValue.textContent = hoursText;
-  if (!isCloud && ui.settingsLocalRoot) {
+  if (isLocal && ui.settingsLocalRoot) {
     const focused = document.activeElement === ui.settingsLocalRoot;
     if (!localRootDirty && !focused) ui.settingsLocalRoot.value = status.root || '';
     syncLocalRootButtons();
   }
   ui.privacyRetentionRow.hidden = !isCloud;
   ui.privacyRetention.textContent = `Deleted after ${hoursText}`;
-  ui.privacyMode.textContent = isCloud ? 'On this server' : 'On this computer';
-  ui.privacyCookies.textContent = 'Not used';
-  ui.sessionMode.textContent = isCloud ? 'Cloud · anonymous session' : 'Local app';
+  ui.privacyMode.textContent = isCloud ? 'On this server' : isLocal ? 'On this computer' : 'Not connected';
+  ui.privacyCookies.textContent = 'Not in this browser';
+  ui.sessionMode.textContent = isCloud
+    ? 'Cloud · anonymous session'
+    : isLocal
+      ? 'Local app'
+      : 'Checking connection…';
   ui.sessionUserRow.hidden = !isCloud;
   ui.sessionRetentionRow.hidden = !isCloud;
   ui.sessionRetention.textContent = hoursText;
-  ui.sessionWhere.textContent = isCloud ? 'On the server' : 'On this computer';
-  ui.connectionsToolsSection.hidden = isCloud;
-  ui.deleteAllButton.hidden = isCloud;
+  ui.sessionWhere.textContent = isCloud ? 'On the server' : isLocal ? 'On this computer' : '';
+  ui.connectionsToolsSection.hidden = !isLocal;
+  ui.deleteAllButton.hidden = !isLocal;
   ui.duplicatePolicy.value = duplicatePolicy;
   ui.duplicatePolicy._syncMenu?.();
 
-  ui.youtubeStatus.textContent = 'Guest';
+  ui.youtubeStatus.textContent = isCloud ? 'Server requests' : isLocal ? 'Guest' : 'Checking';
   ui.youtubeStatus.className = 'status-badge guest';
   ui.youtubeHelp.textContent = isCloud
-    ? 'Guest access uses the server’s own requests. No Google account is connected.'
-    : 'Guest access uses this computer’s own requests. No Google account is connected.';
+    ? 'Requests run from this server. Your browser never shares a Google account or cookies. The operator may configure a server-side cookies.txt.'
+    : isLocal
+      ? 'Guest access uses this computer’s own requests. No Google account is connected.'
+      : 'Waiting for this Snagly server.';
   ui.youtubeNote.textContent =
-    'Snagly never asks for your Google password or OAuth. A shared server session may be used; your own YouTube cookies are never read. Age-restricted, private or bot-checked videos may still fail.';
+    'Snagly never asks for your Google password or OAuth access. Local mode never uses YouTube cookies. A cloud operator may configure a server-side cookies.txt to reduce bot checks; your browser’s cookies are never used. Age-restricted, private or bot-checked videos may still fail.';
 
   for (const button of document.querySelectorAll('[data-format-choice]')) {
     button.setAttribute(
@@ -1295,7 +1416,7 @@ function setToolValue(el, info) {
 }
 
 async function loadConnections({ refresh = false } = {}) {
-  if (cloud.mode === 'cloud') return;
+  if (SnaglyMode.runtimeOf(cloud) !== 'local') return;
   const seq = ++connectionsSeq;
   for (const el of [ui.toolYtdlp, ui.toolFfmpeg, ui.toolFfprobe]) {
     if (!el) continue;
@@ -1340,9 +1461,7 @@ function renderNotifyToggle() {
 }
 
 function phaseLabel(track) {
-  if (track?.phase === 'processing') return 'Converting & tagging';
-  if (track?.phase === 'preparing') return 'Fetching info';
-  return 'Downloading';
+  return SnaglyMode.phaseText(track?.phase);
 }
 
 function renderStages(stage) {
@@ -1433,59 +1552,40 @@ function renderActivity() {
 function deliveryState(job) {
   const doneTracks = job.tracks.filter((t) => t.status === 'done');
   const saved = doneTracks.filter((t) => isSaved(t.id)).length;
-  if (job.status === 'running' || job.status === 'queued') {
-    return { badge: 'Downloading', badgeClass: 'running', saved, doneTracks };
-  }
-  if (jobExpired(job)) return { badge: 'Expired', badgeClass: 'expired', saved, doneTracks };
-  if (cloud.mode === 'cloud') {
-    if (doneTracks.length && saved === doneTracks.length) {
-      const folders = savedFolderNames(job);
-      const badge = folders.length === 1 ? `Saved to ${folders[0]}` : 'Saved to device';
-      return { badge, badgeClass: 'saved', saved, doneTracks };
-    }
-    if (saved)
-      return { badge: `Saved ${saved}/${doneTracks.length}`, badgeClass: 'saved', saved, doneTracks };
-    if (doneTracks.length) return { badge: 'Ready to save', badgeClass: '', saved, doneTracks };
-    if (job.failed) return { badge: 'Failed', badgeClass: 'expired', saved, doneTracks };
-    if (job.cancelled) return { badge: 'Cancelled', badgeClass: '', saved, doneTracks };
-    return { badge: 'Queued', badgeClass: '', saved, doneTracks };
-  }
-  if (job.status === 'done') return { badge: 'Downloaded', badgeClass: 'saved', saved, doneTracks };
-  if (job.failed) return { badge: 'Failed', badgeClass: 'expired', saved, doneTracks };
-  if (job.cancelled) return { badge: 'Cancelled', badgeClass: '', saved, doneTracks };
-  return { badge: 'Partial', badgeClass: '', saved, doneTracks };
+  const state = SnaglyMode.downloadBadge({
+    mode: cloud.mode,
+    status: job.status,
+    expired: jobExpired(job),
+    doneCount: doneTracks.length,
+    savedCount: saved,
+    failed: job.failed || 0,
+    cancelled: job.cancelled || 0,
+    missing: job.missing || 0
+  });
+  return { ...state, saved, doneTracks };
 }
 
 function tileMetaText(job) {
-  const saved = savedTrackCount(job);
-  if (job.status === 'running' || job.status === 'queued') {
-    const partial = job.tracks.reduce(
-      (n, t) => n + (t.status === 'done' ? 1 : t.status === 'running' ? (t.progress || 0) / 100 : 0),
-      0
-    );
-    const pct = job.trackCount ? Math.min(100, Math.round((partial / job.trackCount) * 100)) : 0;
-    return `${pct}% downloaded, ${job.done} of ${job.trackCount} ready`;
-  }
   if (jobExpired(job)) {
     return SnaglyMode.expiredText(SnaglyMode.retentionHours(cloud));
   }
-  if (cloud.mode === 'cloud') {
-    if (saved) {
-      const folders = savedFolderNames(job);
-      const where =
-        folders.length === 1
-          ? ` in ${folders[0]}`
-          : folders.length > 1
-            ? ` in ${folders.length} folders`
-            : ' to this device';
-      return `${job.trackCount} track${job.trackCount === 1 ? '' : 's'}, ${saved} saved${where}`;
-    }
-    const expiry = expiryText(job);
-    return `${job.trackCount} track${job.trackCount === 1 ? '' : 's'}, ready to save${expiry ? `, ${expiry}` : ''}`;
-  }
-  if (job.failed) return `${job.done} of ${job.trackCount} tracks ready, ${job.failed} failed`;
-  if (job.cancelled) return `${job.done} of ${job.trackCount} tracks ready, ${job.cancelled} cancelled`;
-  return `${job.trackCount} track${job.trackCount === 1 ? '' : 's'} downloaded`;
+  const partial = job.tracks.reduce(
+    (n, t) => n + (t.status === 'done' ? 1 : t.status === 'running' ? (t.progress || 0) / 100 : 0),
+    0
+  );
+  const pct = job.trackCount ? Math.min(100, Math.round((partial / job.trackCount) * 100)) : 0;
+  return SnaglyMode.downloadSummary({
+    mode: cloud.mode,
+    status: job.status,
+    trackCount: job.trackCount,
+    done: job.done,
+    failed: job.failed || 0,
+    cancelled: job.cancelled || 0,
+    missing: job.missing || 0,
+    saved: savedTrackCount(job),
+    percent: pct,
+    expiresText: cloud.mode === 'cloud' ? expiryText(job) : ''
+  });
 }
 
 function renderLibrary() {
@@ -1506,7 +1606,17 @@ function renderLibrary() {
   const sig =
     list
       .map((j) =>
-        [j.id, j.title, j.thumb, j.trackCount, j.status, j.done, j.expiresAt, jobExpired(j)].join('~')
+        [
+          j.id,
+          j.title,
+          j.thumb,
+          j.trackCount,
+          j.status,
+          j.done,
+          j.folder || '',
+          j.expiresAt,
+          jobExpired(j)
+        ].join('~')
       )
       .join(';') +
     '|' +
@@ -1545,6 +1655,7 @@ function renderLibrary() {
           <div class="tile-tags">
             <span class="tile-type" hidden></span>
             <span class="tile-saved-folder" hidden></span>
+            <span class="tile-folder" hidden></span>
           </div>
           <div class="tile-actions">
             <button type="button" data-action="open">Open folder</button>
@@ -1642,6 +1753,16 @@ function renderLibrary() {
       folderChip.hidden = true;
     }
 
+    const localFolder = tile.querySelector('.tile-folder');
+    const folder = SnaglyMode.folderDisplay(cloud.mode, job);
+    if (cloud.mode === 'local' && folder.name) {
+      localFolder.textContent = `In ${folder.name}`;
+      localFolder.title = folder.path;
+      localFolder.hidden = false;
+    } else {
+      localFolder.hidden = true;
+    }
+
     const locationButton = tile.querySelector('[data-action="location"]');
     locationButton.hidden =
       cloud.mode !== 'cloud' || !supportsDirectoryPicker || state.doneTracks.length === 0;
@@ -1680,9 +1801,13 @@ function renderLibrary() {
       }
       zipButton.hidden = !supportsDirectoryPicker || !job.archiveUrl || expired;
       zipButton.disabled = !job.archiveUrl || expired;
-    } else {
+    } else if (cloud.mode === 'local') {
       openButton.textContent = 'Open folder';
       openButton.disabled = false;
+      zipButton.hidden = true;
+    } else {
+      openButton.textContent = 'Waiting for connection';
+      openButton.disabled = true;
       zipButton.hidden = true;
     }
   }
@@ -1701,7 +1826,7 @@ function syncSelectionBar() {
   ui.selectionAllButton.textContent = 'Select all';
   ui.selectionClearButton.disabled = count === 0;
   ui.selectionRemoveButton.disabled = count === 0;
-  ui.selectionDeleteFilesButton.hidden = cloud.mode === 'cloud';
+  ui.selectionDeleteFilesButton.hidden = cloud.mode !== 'local';
   ui.selectionDeleteFilesButton.disabled = count === 0;
 }
 
@@ -1792,6 +1917,7 @@ function openTrackModal(jobId) {
     ${cancelled ? `<span style="color:var(--muted)">${cancelled} cancelled</span>` : ''}
     ${missing ? `<span style="color:var(--danger)">${missing} missing</span>` : ''}
     ${expired ? `<span style="color:var(--danger)">Server copy expired</span>` : cloud.mode === 'cloud' && expiryText(job) ? `<span>${escapeHtml(expiryText(job))}</span>` : ''}
+    ${cloud.mode === 'local' && job.folder ? `<span title="${escapeAttr(job.folder)}">In ${escapeHtml(SnaglyMode.folderName(job.folder))}</span>` : ''}
     <span>${job.single ? 'Single video' : 'Playlist'}</span>
   `;
   const notice = expired
@@ -1834,7 +1960,7 @@ function openTrackModal(jobId) {
             : '';
         const authHint =
           t.error && isAuthError(t.error)
-            ? `<div class="track-warning">This video needs a YouTube sign-in. Snagly only downloads public videos.</div>`
+            ? `<div class="track-warning">This video needs a YouTube sign-in. Snagly only downloads media it can access without your account.</div>`
             : '';
         return `<div class="track-detail" data-track="${escapeAttr(t.id)}">
       <div class="track-name" style="flex:1; min-width:0; position:relative;">
@@ -1870,9 +1996,12 @@ function openTrackModal(jobId) {
       ui.modalOpenFolder.textContent = 'Download ZIP';
       ui.modalOpenFolder.hidden = !jobDownloadUrl(job);
     }
-  } else {
+  } else if (cloud.mode === 'local') {
     ui.modalOpenFolder.textContent = 'Open folder';
     ui.modalOpenFolder.hidden = false;
+  } else {
+    ui.modalOpenFolder.textContent = 'Waiting for connection';
+    ui.modalOpenFolder.hidden = true;
   }
   ui.modalRetryAll.dataset.job = jobId;
   ui.modalRetryAll.hidden = failed + cancelled + missing === 0;
@@ -1881,7 +2010,7 @@ function openTrackModal(jobId) {
   ui.modalCancel.hidden = !isActive;
   ui.modalCancel.dataset.job = jobId;
   ui.modalRemove.hidden = isActive;
-  ui.modalDeleteFiles.hidden = isActive || cloud.mode === 'cloud';
+  ui.modalDeleteFiles.hidden = isActive || cloud.mode !== 'local';
   modalReturnFocus = document.activeElement;
   ui.trackModal.hidden = false;
   ui.trackModal.setAttribute('aria-hidden', 'false');
@@ -1941,6 +2070,20 @@ for (const button of [ui.settingsButton, ui.footerSettingsButton]) {
 }
 ui.connectionButton.addEventListener('click', () => openSettings('connections'));
 ui.accessNoticeButton.addEventListener('click', () => openSettings('connections'));
+ui.connectionRetry.addEventListener('click', () => {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+  reconnectAttempt = 0;
+  bootstrap().then((result) => {
+    if (result.mode === 'unknown') {
+      scheduleReconnect();
+      return;
+    }
+    afterConnected();
+  });
+});
 ui.checkTools?.addEventListener('click', () => loadConnections({ refresh: true }));
 ui.settingsClose.addEventListener('click', closeSettings);
 ui.settingsDone.addEventListener('click', closeSettings);
@@ -2229,20 +2372,23 @@ function exportHistory() {
   const history = [];
   for (const job of jobs) {
     for (const t of job.tracks) {
-      if (t.status === 'done' && t.file) {
+      if (t.status === 'done' && (t.file || t.filename)) {
         history.push({
           title: t.title,
           artist: t.artist,
           album: job.albumTag || job.title,
-          file: t.file,
+          file: t.file || t.filename,
+          job: job.id,
           completedAt: t.completedAt || job.finishedAt
         });
       }
     }
   }
   history.sort((a, b) => new Date(b.completedAt || 0) - new Date(a.completedAt || 0));
-  const csv = ['title,artist,album,file,completedAt\n']
-    .concat(history.map((h) => [h.title, h.artist, h.album, h.file, h.completedAt].map(csvCell).join(',')))
+  const csv = ['title,artist,album,file,job,completedAt\n']
+    .concat(
+      history.map((h) => [h.title, h.artist, h.album, h.file, h.job, h.completedAt].map(csvCell).join(','))
+    )
     .join('');
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);
@@ -2251,7 +2397,11 @@ function exportHistory() {
   a.download = `snagly-history-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
-  toast(`Exported ${history.length} tracks. The CSV includes full file paths.`);
+  toast(
+    cloud.mode === 'cloud'
+      ? `Exported ${history.length} tracks. The CSV lists filenames and job IDs.`
+      : `Exported ${history.length} tracks. The CSV includes full file paths.`
+  );
 }
 
 function parseRange(text, max) {
@@ -2312,14 +2462,21 @@ function updateDownloadButton() {
   const total = previewData?.sources.reduce((n, s) => n + s.entries.length, 0) || 0;
   const chosen = selected.reduce((n, set) => n + set.size, 0);
   const noun = status.isVideo ? 'video' : 'track';
-  setDownloadLabel(total > 0 ? `Download ${chosen} ${noun}${chosen === 1 ? '' : 's'}` : 'Download');
+  const unavailable = SnaglyMode.runtimeOf(cloud) === 'unknown';
+  setDownloadLabel(
+    unavailable
+      ? 'Waiting for connection'
+      : total > 0
+        ? `Download ${chosen} ${noun}${chosen === 1 ? '' : 's'}`
+        : 'Download'
+  );
 
   const panelOpen = !ui.selectionPanel.hidden;
   ui.download.hidden = panelOpen;
 
   const noneSelected = total > 0 && chosen === 0;
-  ui.selectionDownload.disabled = noneSelected;
-  ui.download.disabled = noneSelected;
+  ui.selectionDownload.disabled = noneSelected || unavailable;
+  ui.download.disabled = noneSelected || unavailable;
 }
 
 const VIDEO_LADDER = [2160, 1440, 1080, 720, 480, 360];
@@ -2615,20 +2772,40 @@ function scheduleRender() {
   });
 }
 
+let consecutiveRefreshFailures = 0;
+let eventsSource = null;
+
 async function refresh() {
+  if (SnaglyMode.runtimeOf(cloud) === 'unknown') return;
   try {
     const data = await api('/api/jobs');
+    consecutiveRefreshFailures = 0;
     jobs = data.jobs || [];
     const nextStatus = data.status || status;
     status = modeLocalOverride ? { ...nextStatus, isVideo: status.isVideo } : nextStatus;
     scheduleRender();
   } catch (err) {
-    toast(`Could not reach Snagly: ${err.message}`, 'error');
+    consecutiveRefreshFailures += 1;
+    if (consecutiveRefreshFailures === 1) {
+      toast(`Could not reach Snagly: ${err.message}`, 'error');
+    }
+    // One failed poll can be a blip. Two in a row means the persistent
+    // connection banner should take over from the toast.
+    if (consecutiveRefreshFailures >= 2 && SnaglyMode.runtimeOf(cloud) !== 'unknown') {
+      markDisconnected('The server stopped responding.');
+    }
   }
 }
 
 function connectEvents() {
+  if (SnaglyMode.runtimeOf(cloud) === 'unknown') return;
+  if (eventsSource) {
+    try {
+      eventsSource.close();
+    } catch {}
+  }
   const source = new EventSource('/api/events');
+  eventsSource = source;
   source.onmessage = (event) => {
     try {
       const payload = JSON.parse(event.data);
@@ -2656,7 +2833,10 @@ function connectEvents() {
   };
   source.onerror = () => {
     source.close();
-    setTimeout(connectEvents, 1500);
+    if (eventsSource === source) eventsSource = null;
+    if (SnaglyMode.runtimeOf(cloud) !== 'unknown') {
+      setTimeout(connectEvents, 1500);
+    }
   };
 }
 
@@ -3155,12 +3335,14 @@ ui.filmstrip.addEventListener('click', async (event) => {
       downloadOrSaveJob(job, {
         force: job.done > 0 && savedTrackCount(job) === job.done
       });
-    } else {
+    } else if (cloud.mode === 'local') {
       try {
         await api('/api/open', { method: 'POST', body: JSON.stringify({ path: job.folder }) });
       } catch (err) {
         toast(err.message, 'error');
       }
+    } else {
+      toast('Waiting for the Snagly server connection.', 'error');
     }
   }
   if (button.dataset.action === 'retry') {
@@ -3202,6 +3384,10 @@ ui.modalOpenFolder.addEventListener('click', async () => {
     await downloadOrSaveJob(job, {
       force: job.done > 0 && savedTrackCount(job) === job.done
     });
+    return;
+  }
+  if (cloud.mode !== 'local') {
+    toast('Waiting for the Snagly server connection.', 'error');
     return;
   }
   try {
@@ -3966,7 +4152,12 @@ initSelectMenus();
 initLibraryMenu();
 buildWave();
 bootstrapped
-  .then(() => {
+  .then((result) => {
+    // Render the runtime-dependent copy before the first poll so a failed
+    // probe never leaves local-only claims on screen.
+    renderSettings();
+    renderLibrary();
+    if (result.mode === 'unknown') return;
     // /api/formats and /api/video-formats require the session cookie that
     // bootstrap() sets, so they must not race it on a first visit.
     loadFormats();
@@ -3974,8 +4165,9 @@ bootstrapped
     return refresh();
   })
   .then(async () => {
-    await bootstrapped;
+    const result = await bootstrapped;
     applyMode();
+    if (result.mode === 'unknown') return;
     if (cloud.mode === 'cloud') loadSaveHandle();
     connectEvents();
   });

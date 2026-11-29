@@ -6,6 +6,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const { createHash } = require('crypto');
 const engine = require('./engine');
+const { launchExplorer } = require('./lib/explorer');
 const { parseYouTubeUrl, parseThumbnailUrl, isPathInside, safeJsonParse } = require('./lib/util');
 
 const PORT = Number(process.env.REEL_PORT) || 4173;
@@ -302,7 +303,7 @@ function serveStatic(req, res, pathname) {
   });
 }
 
-function openPath(target, reveal, res) {
+async function openPath(target, reveal, res) {
   if (!target || typeof target !== 'string' || target.length > 4096) {
     return sendJson(res, 400, { error: 'No path given' });
   }
@@ -317,10 +318,14 @@ function openPath(target, reveal, res) {
     return sendJson(res, 404, { error: 'Path does not exist' });
   }
 
-  const args = reveal && stat.isFile() ? ['/select,', resolved] : [resolved];
-  const child = spawn('explorer.exe', args, { detached: true, stdio: 'ignore' });
-  child.on('error', (err) => console.error('Could not open Explorer:', err.message));
-  child.unref();
+  try {
+    await launchExplorer(resolved, { reveal: Boolean(reveal && stat.isFile()) });
+  } catch (err) {
+    console.error('Could not open Explorer:', err.message);
+    return sendJson(res, 500, {
+      error: 'Could not open Explorer. Check that File Explorer is available on this computer.'
+    });
+  }
   return sendJson(res, 200, { ok: true });
 }
 

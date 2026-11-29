@@ -8,6 +8,15 @@ All notable changes to Snagly are documented here. The format follows
 
 ### Added
 
+- Optional cloud-side `cookies.txt` support through `SNAGLY_COOKIES_FILE`, for
+  instances whose datacenter IP is challenged by YouTube. The file is configured
+  by the operator, never uploaded by a browser, and is not available in Local
+  mode.
+- A runtime connection banner that explains when the Snagly server is unreachable
+  and offers a retry, instead of showing local-only controls while the runtime is
+  unknown.
+- The local save folder is shown in Settings and in the composer once it is
+  known, so the destination no longer looks empty before the first download.
 - Individual downloads can be removed straight from their library tile, with a
   confirmation that says whether the files stay on disk.
 - Library selection mode: pick individual downloads, or all visible ones, and
@@ -15,13 +24,19 @@ All notable changes to Snagly are documented here. The format follows
   mode removes only the server copies.
 - Settings → Storage now shows and changes the local save folder. The folder is
   created if needed, and changing it only affects new downloads.
+- A documentation set organized by task: getting started, user guide, runtime
+  modes, configuration, testing and troubleshooting, alongside the existing
+  architecture, API, deployment and security references.
+- GitHub issue templates for bug reports and feature requests.
 
 ### Removed
 
-- YouTube cookie sign-in from local mode. Both modes are now guest-only: Snagly no
+- YouTube cookie sign-in from local mode. Local mode is now guest-only: it no
   longer reads browser cookies or `cookies.txt`, and it has no cookie, password or
-  OAuth controls. Age-restricted, private, members-only and bot-checked videos may
-  fail.
+  OAuth controls.
+- The completed 2.0 roadmap, one-off UX audit and their screenshot archive. The
+  changelog, architecture docs and Git history retain the useful record.
+- Tracked temporary process-ID files from the repository root.
 
 ### Changed
 
@@ -29,6 +44,14 @@ All notable changes to Snagly are documented here. The format follows
   dialog. Taller tabs scroll inside the panel while the footer stays put.
 - Removed the `localBrowserCookies` capability and the local `useCookies` /
   `cookieSource` status fields.
+- Opening the local download folder now awaits the Explorer launch before
+  reporting success.
+- Connection and privacy copy now distinguishes the browser session cookie from
+  an optional server-side YouTube `cookies.txt`.
+- History export now includes cloud track filenames and job IDs; previously cloud
+  rows were skipped because they have no local path.
+- README rewritten around the two actual runtimes, with the hosted Oracle Cloud
+  instance disclosed and accurate setup, feature and limitations sections.
 
 ## [2.0.0] — 2026-11-27
 
@@ -88,8 +111,8 @@ All notable changes to Snagly are documented here. The format follows
 - No account/password authentication; use Cloudflare Access for a public instance.
 - Single-instance SQLite and scheduler; horizontal scaling is unsupported.
 - Migrations are forward-only; back up before upgrading.
-- Docker and Oracle deployment were not executed in the development environment;
-  CI builds the image, but operators must verify their host.
+- Docker and Oracle Cloud deployment need operator verification of DNS, TLS,
+  backup and restore; CI builds the image but does not deploy it.
 
 ## [1.0.0]
 

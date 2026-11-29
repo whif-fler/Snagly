@@ -12,4 +12,10 @@ docs/screenshot.png
 .env
 .env.*
 !.env.example
+secrets
+cookies.txt
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.download-secret
 backups

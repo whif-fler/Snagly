@@ -136,7 +136,8 @@ adapters into the packages.
   from the renderer.
 - Use a temporary file plus atomic rename for saves; clean up on failure.
 - Do not log session tokens, signed URLs or media titles at info level.
-- Keep guest-only YouTube access; do not add cookie, password or OAuth capture.
+- Keep the local desktop host guest-only for YouTube access; do not add cookie,
+  password or OAuth capture to the renderer or the shell.
 - Keep the local server bound to loopback. Do not expose it to the LAN.
 - Sign/notarize releases; publish checksums and an update manifest.
 

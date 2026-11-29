@@ -50,6 +50,17 @@
   </header>
 
   <main class="page" id="main">
+    <section class="connection-banner is-checking" id="connectionBanner" role="status" aria-live="polite">
+      <span class="connection-banner-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/></svg>
+      </span>
+      <div class="connection-banner-copy">
+        <strong id="connectionBannerTitle">Connecting to Snagly</strong>
+        <span id="connectionBannerText">Checking which Snagly runtime is serving this page.</span>
+      </div>
+      <button class="quiet-button" id="connectionRetry" type="button" hidden>Retry now</button>
+    </section>
+
     <section class="hero" aria-labelledby="heroTitle">
       <h1 id="heroTitle">Your music, collected.</h1>
       <p id="heroCopy">Paste a YouTube playlist or a single video. Snagly downloads the audio or video, tags it, and files it away. It can handle several tracks at once.</p>
@@ -99,7 +110,7 @@
               <span class="quality-hint" id="videoQualityHint">Video + audio, source quality</span>
             </div>
 
-            <div class="save-row" id="saveRow" data-kind="audio">
+            <div class="save-row" id="saveRow" data-kind="audio" hidden>
               <label for="savePath">
                 <span class="destination-icon" id="destinationIcon" aria-hidden="true">♪</span>
                 <span id="destinationLabel">Music folder</span>
@@ -122,9 +133,9 @@
 
         <div class="composer-footer">
           <div class="footer-left">
-            <button class="connection-pill" id="connectionButton" type="button" aria-haspopup="dialog" title="How YouTube access works">
+            <button class="connection-pill" id="connectionButton" type="button" aria-haspopup="dialog" title="How YouTube access works" hidden>
               <span class="connection-dot" id="connectionDot" aria-hidden="true"></span>
-              <span id="connectionLabel">YouTube: Guest</span>
+              <span id="connectionLabel">YouTube access</span>
               <svg class="connection-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
           </div>
@@ -158,7 +169,7 @@
           </div>
         </div>
       </div>
-      <p class="composer-hint" id="composerHint">Runs on this computer. Only download audio you have rights to.</p>
+      <p class="composer-hint" id="composerHint">Checking this Snagly server…</p>
     </section>
 
     <section class="access-notice" id="accessNotice" hidden aria-labelledby="accessNoticeTitle">
@@ -166,7 +177,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 8v5M12 16.5v.5"/><path d="M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
       </span>
       <div class="access-notice-copy">
-        <strong id="accessNoticeTitle">YouTube blocked guest access</strong>
+        <strong id="accessNoticeTitle">YouTube blocked this request</strong>
         <span id="accessNoticeText"></span>
       </div>
       <button class="quiet-button" id="accessNoticeButton" type="button">How access works</button>
@@ -266,7 +277,7 @@
     </section>
 
     <footer class="site-footer">
-      <span id="footerNote">Snagly runs on this computer. Nothing is uploaded.</span>
+      <span id="footerNote">Checking this Snagly server…</span>
       <div class="footer-links">
         <button class="text-button" id="footerSettingsButton" type="button">Settings</button>
         <a href="/privacy" target="_blank" rel="noopener">Privacy &amp; data</a>
@@ -438,11 +449,11 @@
                 <div class="settings-row">
                   <div class="settings-row-copy">
                     <span class="settings-label">Current access</span>
-                    <span class="settings-help" id="youtubeHelp">Guest access uses the server's own requests. No Google account is connected.</span>
+                    <span class="settings-help" id="youtubeHelp">Requests run from this server. Your browser never shares a Google account or cookies. The operator may configure a server-side cookies.txt.</span>
                   </div>
-                  <span class="status-badge" id="youtubeStatus">Guest</span>
+                  <span class="status-badge" id="youtubeStatus">Server requests</span>
                 </div>
-                <p class="settings-note" id="youtubeNote">Snagly never asks for your Google password or OAuth. A shared server session may be used; your own YouTube cookies are never read. Age-restricted, private or bot-checked videos may still fail.</p>
+                <p class="settings-note" id="youtubeNote">Snagly never asks for your Google password or OAuth access. Local mode never uses YouTube cookies. A cloud operator may configure a server-side cookies.txt to reduce bot checks; your browser’s cookies are never used. Age-restricted, private or bot-checked videos may still fail.</p>
               </div>
               <div class="settings-section" id="connectionsToolsSection">
                 <div class="settings-section-head">
@@ -468,7 +479,7 @@
                 <h3>What this app stores</h3>
                 <div class="settings-kv"><span>Processing</span><span id="privacyMode">On this computer</span></div>
                 <div class="settings-kv" id="privacyRetentionRow" hidden><span>Server copies</span><span id="privacyRetention">—</span></div>
-                <div class="settings-kv"><span>YouTube sign-in</span><span id="privacyCookies">Not used</span></div>
+                <div class="settings-kv"><span>Browser YouTube sign-in</span><span id="privacyCookies">Not in this browser</span></div>
                 <div class="settings-kv"><span>Saved-file markers</span><span>This browser only</span></div>
               </div>
               <div class="settings-section">
@@ -507,6 +518,6 @@
   <div class="toast-region" id="toasts" aria-live="polite"></div>
   <script src="/ui-mode.js"></script>
   <script src="/app.js"></script>
-  <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "11da02d95d284913a96a14cf3ae6e5c6"}'></script><!-- End Cloudflare Web Analytics -->
+  <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "11da02d95d284913a96a14cf3ae6e5c6"}'></script>
 </body>
 </html>
