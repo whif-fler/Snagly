@@ -17,10 +17,6 @@ const ui = {
   connectionButton: $('connectionButton'),
   connectionLabel: $('connectionLabel'),
   connectionDot: $('connectionDot'),
-  connectionBanner: $('connectionBanner'),
-  connectionBannerTitle: $('connectionBannerTitle'),
-  connectionBannerText: $('connectionBannerText'),
-  connectionRetry: $('connectionRetry'),
   stageRail: $('stageRail'),
   accessNotice: $('accessNotice'),
   accessNoticeText: $('accessNoticeText'),
@@ -413,10 +409,8 @@ function applySession(result) {
 async function bootstrap() {
   cloud.connection = 'checking';
   cloud.error = '';
-  renderConnectionBanner();
   const result = await SnaglyMode.probeSession({ timeoutMs: SnaglyMode.SESSION_TIMEOUT_MS });
   applySession(result);
-  renderConnectionBanner();
   return result;
 }
 
@@ -437,7 +431,6 @@ function scheduleReconnect() {
 
 function afterConnected() {
   reconnectAttempt = 0;
-  renderConnectionBanner();
   renderSettings();
   renderLibrary();
   applyMode();
@@ -453,7 +446,6 @@ function markDisconnected(message) {
   cloud.connection = 'disconnected';
   cloud.error = message || 'The server could not be reached.';
   cloud.capabilities = { ...DEFAULT_CAPABILITIES };
-  renderConnectionBanner();
   renderSettings();
   renderLibrary();
   updateDownloadButton();
@@ -1249,20 +1241,6 @@ function renderConnection() {
   ui.connectionButton.title = 'Open YouTube access details.';
 }
 
-function renderConnectionBanner() {
-  const runtime = SnaglyMode.runtimeOf(cloud);
-  if (runtime !== 'unknown') {
-    ui.connectionBanner.hidden = true;
-    return;
-  }
-  const checking = cloud.connection === 'checking';
-  ui.connectionBanner.hidden = false;
-  ui.connectionBanner.classList.toggle('is-checking', checking);
-  ui.connectionBannerTitle.textContent = checking ? 'Connecting to Snagly' : 'Snagly is not connected';
-  ui.connectionBannerText.textContent = SnaglyMode.connectionMessage(cloud);
-  ui.connectionRetry.hidden = checking;
-}
-
 const AUTH_ERROR_RE =
   /(sign in|signed in|log in|logged in|login|age[- ]restricted|private video|members[- ]only|confirm you.?re not a bot|bot check|captcha)/i;
 
@@ -1315,16 +1293,20 @@ function renderSettings() {
   } else {
     // Unknown runtime: hide every local-only control and claim until the
     // server has identified itself.
+    const checking = cloud.connection === 'checking';
     ui.saveRow.hidden = true;
     ui.browse.hidden = true;
     if (ui.publicVideosNote) ui.publicVideosNote.hidden = true;
     if (ui.connectionButton) ui.connectionButton.hidden = true;
     if (ui.connectionsTab) ui.connectionsTab.hidden = true;
-    if (ui.footerNote) ui.footerNote.textContent = 'Checking this Snagly server…';
-    ui.hint.textContent = 'Waiting for this Snagly server.';
+    if (ui.footerNote) {
+      ui.footerNote.textContent = checking
+        ? 'Checking this Snagly server…'
+        : 'Snagly is not connected. Retrying…';
+    }
+    ui.hint.textContent = checking ? 'Waiting for this Snagly server.' : SnaglyMode.connectionMessage(cloud);
     ui.hint.classList.remove('is-warning');
   }
-  renderConnectionBanner();
   renderConnection();
   renderSettingsDialog();
 }
@@ -2070,20 +2052,6 @@ for (const button of [ui.settingsButton, ui.footerSettingsButton]) {
 }
 ui.connectionButton.addEventListener('click', () => openSettings('connections'));
 ui.accessNoticeButton.addEventListener('click', () => openSettings('connections'));
-ui.connectionRetry.addEventListener('click', () => {
-  if (reconnectTimer) {
-    clearTimeout(reconnectTimer);
-    reconnectTimer = null;
-  }
-  reconnectAttempt = 0;
-  bootstrap().then((result) => {
-    if (result.mode === 'unknown') {
-      scheduleReconnect();
-      return;
-    }
-    afterConnected();
-  });
-});
 ui.checkTools?.addEventListener('click', () => loadConnections({ refresh: true }));
 ui.settingsClose.addEventListener('click', closeSettings);
 ui.settingsDone.addEventListener('click', closeSettings);
@@ -2789,8 +2757,8 @@ async function refresh() {
     if (consecutiveRefreshFailures === 1) {
       toast(`Could not reach Snagly: ${err.message}`, 'error');
     }
-    // One failed poll can be a blip. Two in a row means the persistent
-    // connection banner should take over from the toast.
+    // One failed poll can be a blip. Two in a row means the runtime is no
+    // longer trustworthy, so fall back to the neutral disconnected state.
     if (consecutiveRefreshFailures >= 2 && SnaglyMode.runtimeOf(cloud) !== 'unknown') {
       markDisconnected('The server stopped responding.');
     }

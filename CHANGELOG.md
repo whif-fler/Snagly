@@ -12,9 +12,9 @@ All notable changes to Snagly are documented here. The format follows
   instances whose datacenter IP is challenged by YouTube. The file is configured
   by the operator, never uploaded by a browser, and is not available in Local
   mode.
-- A runtime connection banner that explains when the Snagly server is unreachable
-  and offers a retry, instead of showing local-only controls while the runtime is
-  unknown.
+- Runtime detection that waits for the server to identify itself before showing
+  local-only controls, and reports a failed connection through the existing
+  inline hint instead of a separate banner.
 - The local save folder is shown in Settings and in the composer once it is
   known, so the destination no longer looks empty before the first download.
 - Individual downloads can be removed straight from their library tile, with a

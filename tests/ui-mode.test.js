@@ -300,7 +300,8 @@ test('the app ships an explicit unknown runtime state and local-only fallbacks',
   assert.match(appSource, /ui\.saveRow\.hidden = true/);
   assert.match(appSource, /tile-folder/);
   assert.match(appSource, /SnaglyMode\.phaseText/);
-  assert.match(appSource, /connectionBanner/);
+  assert.doesNotMatch(appSource, /connectionBanner/);
+  assert.match(appSource, /SnaglyMode\.connectionMessage/);
 });
 
 test('local folder names are shown only for local jobs', () => {
