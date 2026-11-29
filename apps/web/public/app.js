@@ -1309,7 +1309,7 @@ function renderSettings() {
     }
     const toolsMissing = !(status.tools?.yt && status.tools?.ffmpeg);
     ui.hint.textContent = toolsMissing
-      ? 'Downloader tools were not found. Check the README for setup.'
+      ? 'Downloader tools were not found. Run setup-local.bat in the Snagly folder, then reload.'
       : 'Runs on this computer — nothing is uploaded. Only download audio you have rights to.';
     ui.hint.classList.toggle('is-warning', toolsMissing);
   } else {
@@ -1439,7 +1439,7 @@ async function loadConnections({ refresh = false } = {}) {
         .filter(([, info]) => !info?.found)
         .map(([name]) => name);
       ui.toolsNote.textContent = missing.length
-        ? `${missing.join(', ')} not found. Install with winget, restart Snagly, then check again.`
+        ? `${missing.join(', ')} not found. Run setup-local.bat in the Snagly folder, then check again.`
         : 'Ready. yt-dlp fetches media and FFmpeg converts it.';
     }
   } catch (err) {

@@ -14,6 +14,7 @@ const {
   sanitizeTags,
   isMediaFile
 } = require('./lib/util');
+const { resolveExecutable, isExecutable } = require('./packages/platform/executables');
 
 const execFileAsync = promisify(execFile);
 
@@ -319,34 +320,69 @@ function saveStateNow() {
   }
 }
 
-function discoverTools() {
-  const wingetRoot = path.join(os.homedir(), 'AppData', 'Local', 'Microsoft', 'WinGet', 'Packages');
-  let yt = '';
-  let ffmpeg = '';
-  let ffprobe = '';
-  try {
-    for (const entry of fs.readdirSync(wingetRoot)) {
-      if (!/yt-dlp/i.test(entry)) continue;
-      const base = path.join(wingetRoot, entry);
-      if (!yt) {
-        const candidate = path.join(base, 'yt-dlp.exe');
-        if (fs.existsSync(candidate)) yt = candidate;
-      }
-      const ffmpegRoot = path.join(wingetRoot, entry.replace('yt-dlp.yt-dlp.', 'yt-dlp.FFmpeg.'));
-      if (fs.existsSync(ffmpegRoot)) {
-        const walk = (dir) => {
-          for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
-            const p = path.join(dir, item.name);
-            if (item.isDirectory()) walk(p);
-            else if (item.name === 'ffmpeg.exe' && !ffmpeg) ffmpeg = p;
-            else if (item.name === 'ffprobe.exe' && !ffprobe) ffprobe = p;
-          }
-        };
-        walk(ffmpegRoot);
-      }
+function discoverTools({
+  toolsDir = process.env.SNAGLY_TOOLS_DIR
+    ? path.resolve(process.env.SNAGLY_TOOLS_DIR)
+    : path.join(__dirname, 'tools'),
+  env = process.env,
+  homeDir = os.homedir()
+} = {}) {
+  const local = (name) => {
+    for (const candidate of [
+      path.join(toolsDir, name),
+      path.join(toolsDir, 'bin', name),
+      path.join(toolsDir, 'ffmpeg', 'bin', name)
+    ]) {
+      if (isExecutable(candidate)) return candidate;
     }
-  } catch {
-    /* handled by status endpoint */
+    return '';
+  };
+
+  const ytExplicit = env.SNAGLY_YTDLP_PATH || env.YTDLP_PATH || '';
+  const ffmpegExplicit = env.SNAGLY_FFMPEG_PATH || env.FFMPEG_PATH || '';
+
+  // Explicit paths win, then the portable tools folder, then PATH. The folder
+  // is what setup-local.bat fills, so a Windows user needs no admin rights and
+  // no PATH edit.
+  let yt = ytExplicit ? resolveExecutable('yt-dlp', ytExplicit, env) : '';
+  if (!yt) yt = local('yt-dlp.exe') || local('yt-dlp') || resolveExecutable('yt-dlp', '', env);
+
+  let ffmpeg = ffmpegExplicit ? resolveExecutable('ffmpeg', ffmpegExplicit, env) : '';
+  if (!ffmpeg) ffmpeg = local('ffmpeg.exe') || local('ffmpeg') || resolveExecutable('ffmpeg', '', env);
+
+  let ffprobe = local('ffprobe.exe') || local('ffprobe') || resolveExecutable('ffprobe', '', env);
+  if (!ffprobe && ffmpeg) {
+    const sibling = path.join(path.dirname(ffmpeg), process.platform === 'win32' ? 'ffprobe.exe' : 'ffprobe');
+    if (isExecutable(sibling)) ffprobe = sibling;
+  }
+
+  // Existing winget installs remain supported for users who already have them.
+  if (!yt || !ffmpeg || !ffprobe) {
+    const wingetRoot = path.join(homeDir, 'AppData', 'Local', 'Microsoft', 'WinGet', 'Packages');
+    try {
+      for (const entry of fs.readdirSync(wingetRoot)) {
+        if (!/yt-dlp/i.test(entry)) continue;
+        const base = path.join(wingetRoot, entry);
+        if (!yt) {
+          const candidate = path.join(base, 'yt-dlp.exe');
+          if (isExecutable(candidate)) yt = candidate;
+        }
+        const ffmpegRoot = path.join(wingetRoot, entry.replace('yt-dlp.yt-dlp.', 'yt-dlp.FFmpeg.'));
+        if ((!ffmpeg || !ffprobe) && fs.existsSync(ffmpegRoot)) {
+          const walk = (dir) => {
+            for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
+              const p = path.join(dir, item.name);
+              if (item.isDirectory()) walk(p);
+              else if (item.name === 'ffmpeg.exe' && !ffmpeg) ffmpeg = p;
+              else if (item.name === 'ffprobe.exe' && !ffprobe) ffprobe = p;
+            }
+          };
+          walk(ffmpegRoot);
+        }
+      }
+    } catch {
+      /* handled by status endpoint */
+    }
   }
 
   tools = { yt, ffmpeg, ffprobe };
@@ -1632,6 +1668,7 @@ module.exports = {
     buildArgs,
     prepareRoot,
     mediaMatcher,
+    discoverTools,
     FORMATS,
     VIDEO_FORMATS
   }

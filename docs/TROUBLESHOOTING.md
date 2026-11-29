@@ -18,20 +18,34 @@ install folder to `PATH`.
 
 ### yt-dlp or FFmpeg is missing
 
+Double-click **`setup-local.bat`** in the Snagly folder. It downloads portable
+`yt-dlp.exe`, `ffmpeg.exe` and `ffprobe.exe` into `tools/`, verifies the
+downloads against their published checksums, and prints the versions. It needs no
+admin rights and does not change `PATH`.
+
+From a terminal:
+
+```powershell
+npm run setup:tools
+```
+
+If you prefer system-wide installs, `winget` still works:
+
 ```powershell
 winget install --id yt-dlp.yt-dlp -e
 winget install --id yt-dlp.FFmpeg -e
 ```
 
-Reopen the terminal, then verify both:
+Reopen the terminal after a `winget` install, then verify both:
 
 ```powershell
 yt-dlp --version
 ffmpeg -version
 ```
 
-In the app, open **Settings → Connections** and press **Check again**. Snagly also
-checks FFprobe; it normally ships with FFmpeg.
+In the app, open **Settings → Connections** and press **Check again**. Snagly looks
+in `tools/`, then `PATH`, then the winget package folder. It also checks FFprobe;
+it normally ships with FFmpeg.
 
 ### The app does not start, or the port is in use
 

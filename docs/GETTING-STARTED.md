@@ -41,20 +41,37 @@ npm --version
 
 ### 2. Install yt-dlp and FFmpeg
 
+The easiest path is to skip this step: **`start.bat`** offers to download the tools
+the first time they are missing. To download them up front, double-click
+**`setup-local.bat`** in the Snagly folder.
+
+Either way, `scripts/setup-local-tools.ps1` downloads the current `yt-dlp.exe`,
+`ffmpeg.exe` and `ffprobe.exe` into `tools/`, verifies the downloads against their
+published SHA-256 sums, and prints their versions. It needs no admin rights and
+does not change `PATH`.
+
+From a terminal:
+
+```powershell
+npm run setup:tools
+```
+
+That is about 135 MB on the first run. Run it again with `-Force` to refresh the
+tools:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/setup-local-tools.ps1 -Force
+```
+
+If you prefer system-wide installs, `winget` still works:
+
 ```powershell
 winget install --id yt-dlp.yt-dlp -e
 winget install --id yt-dlp.FFmpeg -e
 ```
 
-Open a new terminal after installing, then verify both tools are on `PATH`:
-
-```powershell
-yt-dlp --version
-ffmpeg -version
-```
-
-If `winget` is unavailable, install the two tools manually and add their folders
-to `PATH`. Snagly reports missing tools in **Settings → Connections**.
+Snagly looks in `tools/`, then `PATH`, then the winget package folder. It reports
+missing tools in **Settings → Connections**.
 
 ### 3. Install and start Snagly
 
@@ -86,7 +103,7 @@ track selection, the library and settings.
 | ------- | ---------------------------------------------------------- |
 | Node.js | 22.13+                                                     |
 | OS      | Windows 10 or 11                                           |
-| Tools   | yt-dlp and FFmpeg on `PATH`                                |
+| Tools   | `setup-local.bat`, or yt-dlp/FFmpeg on `PATH`              |
 | Browser | Any modern browser (Chrome, Edge or Firefox)               |
 | Disk    | Enough space for the media you download plus `data/cache/` |
 

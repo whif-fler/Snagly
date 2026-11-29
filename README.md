@@ -126,21 +126,28 @@ computer.
 | ----------- | ----------------------- | ------------------------------------------------ |
 | Node.js     | 22.13+                  | 22.13+ (the container pins Node 24)              |
 | OS          | Windows 10/11           | Linux (Docker Compose)                           |
-| yt-dlp      | `winget install`        | pinned and checksum-verified in the image        |
-| FFmpeg      | `winget install`        | installed into the image                         |
+| yt-dlp      | `setup-local.bat`       | pinned and checksum-verified in the image        |
+| FFmpeg      | `setup-local.bat`       | installed into the image                         |
 | Docker      | —                       | Docker Engine + Compose v2                       |
 | Browser     | Chrome, Edge or Firefox | Any modern browser; folder saving needs Chromium |
 
-Install the local tools on Windows:
+Install the local tools on Windows by double-clicking **`setup-local.bat`**. It
+downloads portable `yt-dlp`, FFmpeg and FFprobe into `tools/`, checks the
+downloads against their published SHA-256 sums, and needs no admin rights or
+`PATH` changes.
+
+Or use the terminal:
 
 ```powershell
-winget install --id yt-dlp.yt-dlp -e
-winget install --id yt-dlp.FFmpeg -e
+npm run setup:tools
 ```
+
+System-wide `winget` installs still work if you prefer them.
 
 ## Run locally
 
-Double-click `start.bat`, or run:
+Double-click `start.bat` (it offers to download the tools if they are missing), or
+run:
 
 ```powershell
 npm install

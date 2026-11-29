@@ -22,6 +22,9 @@ node_modules/
 coverage/
 dist/
 
+# Portable Local mode tools downloaded by setup-local.bat
+tools/
+
 # Backup archives (contain the database, media and signing secret)
 backups/
 snagly-data-*.tar.gz

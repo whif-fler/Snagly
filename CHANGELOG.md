@@ -28,6 +28,11 @@ All notable changes to Snagly are documented here. The format follows
   modes, configuration, testing and troubleshooting, alongside the existing
   architecture, API, deployment and security references.
 - GitHub issue templates for bug reports and feature requests.
+- `setup-local.bat` and `npm run setup:tools`, which download portable yt-dlp,
+  FFmpeg and FFprobe into `tools/`, verify the published SHA-256 sums, and need no
+  admin rights or `PATH` changes. `start.bat` offers the same download on first
+  run, and Local mode checks that folder before `PATH` or an existing winget
+  install.
 
 ### Removed
 

@@ -93,14 +93,18 @@ after checking CPU, disk and bandwidth.
 | ------------------------------------ | ------------------ | ---------------------------------------------------------- |
 | `SNAGLY_MEDIA_ENGINE`                | `real`             | `mock` runs deterministic downloads without yt-dlp/FFmpeg. |
 | `SNAGLY_MOCK_STEP_MS`                | `25`               | Mock progress step (`0..5000`).                            |
+| `SNAGLY_TOOLS_DIR`                   | `<repo>/tools`     | Portable Local mode tools downloaded by `setup-local.bat`. |
 | `SNAGLY_YTDLP_PATH` / `YTDLP_PATH`   | discovered         | Explicit yt-dlp binary.                                    |
 | `SNAGLY_FFMPEG_PATH` / `FFMPEG_PATH` | discovered         | Explicit FFmpeg binary.                                    |
 | `SNAGLY_JS_RUNTIME_PATH`             | `process.execPath` | JS runtime passed to yt-dlp for YouTube challenges.        |
 | `SNAGLY_COOKIES_FILE`                | empty              | Optional Netscape `cookies.txt`; see below.                |
 | `SNAGLY_LOG_LEVEL`                   | `info`             | `debug`, `info`, `warn`, `error`.                          |
 
-The Docker image sets the tool paths, engine and data directory explicitly. You
-normally only override them for development or a custom image.
+Snagly resolves yt-dlp, FFmpeg and FFprobe in this order: explicit path, the
+`tools/` folder (including `bin/` and `ffmpeg/bin/`), `PATH`, then the per-user
+winget package folder. The Docker image sets the tool paths, engine and data
+directory explicitly. You normally only override them for development or a custom
+image.
 
 ## YouTube cookies
 

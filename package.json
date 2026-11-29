@@ -11,6 +11,7 @@
   "scripts": {
     "start": "node server.js",
     "start:local": "node server.js",
+    "setup:tools": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-local-tools.ps1",
     "start:web": "node apps/server/src/main.js",
     "dev:web": "node --watch apps/server/src/main.js",
     "test": "node --test \"test/**/*.test.js\" \"tests/**/*.test.js\"",

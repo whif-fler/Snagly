@@ -7,8 +7,16 @@ const os = require('os');
 const path = require('path');
 const engine = require('../engine');
 
-const { sanitizeFolder, findTrackFile, findExisting, parseExtraction, prepareRoot, FORMATS, VIDEO_FORMATS } =
-  engine._test;
+const {
+  sanitizeFolder,
+  findTrackFile,
+  findExisting,
+  parseExtraction,
+  prepareRoot,
+  discoverTools,
+  FORMATS,
+  VIDEO_FORMATS
+} = engine._test;
 
 function tempDir(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snagly-test-'));
@@ -105,4 +113,51 @@ test('local mode is guest-only and exposes no cookie controls', () => {
 
 test('fresh installs do not add a hidden collection folder', () => {
   assert.equal(engine.getStatus().collection, '');
+});
+
+function makeExecutable(file) {
+  fs.writeFileSync(file, '');
+  if (process.platform !== 'win32') fs.chmodSync(file, 0o755);
+}
+
+test('discoverTools prefers the portable tools folder', (t) => {
+  const toolsDir = tempDir(t);
+  const names =
+    process.platform === 'win32'
+      ? ['yt-dlp.exe', 'ffmpeg.exe', 'ffprobe.exe']
+      : ['yt-dlp', 'ffmpeg', 'ffprobe'];
+  for (const name of names) makeExecutable(path.join(toolsDir, name));
+
+  const found = discoverTools({ toolsDir, env: { PATH: '' }, homeDir: toolsDir });
+
+  assert.equal(found.yt, path.join(toolsDir, names[0]));
+  assert.equal(found.ffmpeg, path.join(toolsDir, names[1]));
+  assert.equal(found.ffprobe, path.join(toolsDir, names[2]));
+});
+
+test('discoverTools checks bin subfolders used by unpacked archives', (t) => {
+  const toolsDir = tempDir(t);
+  const bin = path.join(toolsDir, 'ffmpeg', 'bin');
+  fs.mkdirSync(bin, { recursive: true });
+  const name = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
+  makeExecutable(path.join(bin, name));
+
+  const found = discoverTools({ toolsDir, env: { PATH: '' }, homeDir: toolsDir });
+
+  assert.equal(found.ffmpeg, path.join(bin, name));
+});
+
+test('discoverTools honours explicit binary paths', (t) => {
+  const dir = tempDir(t);
+  const name = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
+  const explicit = path.join(dir, name);
+  makeExecutable(explicit);
+
+  const found = discoverTools({
+    toolsDir: path.join(dir, 'missing'),
+    env: { PATH: '', SNAGLY_FFMPEG_PATH: explicit },
+    homeDir: dir
+  });
+
+  assert.equal(found.ffmpeg, explicit);
 });
