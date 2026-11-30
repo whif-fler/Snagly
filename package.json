@@ -16,6 +16,7 @@
     "dev:web": "node --watch apps/server/src/main.js",
     "test": "node --test \"test/**/*.test.js\" \"tests/**/*.test.js\"",
     "test:coverage": "node --test --experimental-test-coverage \"test/**/*.test.js\" \"tests/**/*.test.js\"",
+    "test:browser": "node tests/browser/smoke.test.cjs",
     "check": "node scripts/check-syntax.js",
     "lint": "eslint .",
     "format": "prettier --write \"apps/**/*.js\" \"packages/**/*.js\" \"tests/**/*.js\" \"scripts/**/*.js\" \"lib/**/*.js\" \"*.js\" \"*.md\" \"docs/**/*.md\"",
@@ -28,6 +29,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.0",
     "eslint": "^10.15.0",
+    "playwright": "^1.65.1",
     "prettier": "^3.10.1",
     "typescript": "^7.0.2"
   },

@@ -8,6 +8,9 @@ All notable changes to Snagly are documented here. The format follows
 
 ### Added
 
+- A browser smoke test in CI that boots the cloud server with the mock engine,
+  drives a download through the real UI, checks mobile overflow and the settings
+  dialog, and fails on any uncaught page error.
 - Optional cloud-side `cookies.txt` support through `SNAGLY_COOKIES_FILE`, for
   instances whose datacenter IP is challenged by YouTube. The file is configured
   by the operator, never uploaded by a browser, and is not available in Local
@@ -45,6 +48,10 @@ All notable changes to Snagly are documented here. The format follows
 
 ### Changed
 
+- Folder-access helpers (IndexedDB handles, permission checks, reconnect flow)
+  now live in `save-folders.js` instead of the already large `app.js`. The build
+  fingerprints every referenced script and stylesheet, not just `app.js` and
+  `styles.css`.
 - Settings keeps one stable height, so switching tabs no longer resizes the
   dialog. Taller tabs scroll inside the panel while the footer stays put.
 - Removed the `localBrowserCookies` capability and the local `useCookies` /

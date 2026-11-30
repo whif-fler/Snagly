@@ -43,9 +43,10 @@ function requestOrigin(req, publicOrigin, trustProxy) {
   return `${proto}://${host}`;
 }
 
-// Docker fingerprints app and styles at build time. Those names can never
-// change content, so browsers may cache them for a year. Everything else stays
-// on a short cache so a deploy is visible immediately.
+// The image build fingerprints every script and stylesheet the pages reference
+// (see scripts/fingerprint-assets.mjs). Those names can never change content,
+// so browsers may cache them for a year. Everything else stays on a short cache
+// so a deploy is visible immediately.
 function cacheControlFor(file) {
   const ext = path.extname(file).toLowerCase();
   if (ext === '.html') return 'no-cache';

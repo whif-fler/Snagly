@@ -1,0 +1,143 @@
+'use strict';
+
+/**
+ * Browser smoke test. Boots the real cloud server with the mock download
+ * engine, then drives the actual UI in headless Chromium: connect, submit a
+ * download, watch the library update, check mobile overflow and the settings
+ * dialog. It fails on any uncaught page error, which is exactly the class of
+ * regression that splitting app.js could introduce.
+ *
+ * Run with `npm run test:browser`. Skipped (not failed) when no browser is
+ * installed, so environments without Playwright browsers stay green.
+ */
+
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const process = require('node:process');
+const test = require('node:test');
+
+let chromium;
+try {
+  ({ chromium } = require('playwright'));
+} catch {
+  chromium = null;
+}
+
+const ROOT = path.join(__dirname, '..', '..');
+const PORT = 4400 + Math.floor(Math.random() * 400);
+
+function startServer(dataDir) {
+  const child = spawn(process.execPath, ['apps/server/src/main.js'], {
+    cwd: ROOT,
+    env: {
+      ...process.env,
+      SNAGLY_MODE: 'cloud',
+      SNAGLY_MEDIA_ENGINE: 'mock',
+      SNAGLY_HOST: '127.0.0.1',
+      SNAGLY_PORT: String(PORT),
+      SNAGLY_DATA_DIR: dataDir,
+      SNAGLY_WEB_DIR: path.join(ROOT, 'apps', 'web', 'public'),
+      SNAGLY_GLOBAL_CONCURRENCY: '2',
+      SNAGLY_USER_CONCURRENCY: '2',
+      SNAGLY_LOG_LEVEL: 'warn'
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  child.stderr.on('data', (chunk) => process.stderr.write(chunk));
+  return child;
+}
+
+async function waitForHealth() {
+  const deadline = Date.now() + 15_000;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${PORT}/healthz`);
+      if (res.ok) return;
+    } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+  throw new Error('server did not become healthy');
+}
+
+test('browser smoke: connect, download, mobile layout, settings', { timeout: 120_000 }, async (t) => {
+  if (!chromium) {
+    t.skip('playwright browsers are not installed');
+    return;
+  }
+
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snagly-smoke-'));
+  const server = startServer(dataDir);
+  let browser;
+  const pageErrors = [];
+
+  t.after(async () => {
+    if (browser) await browser.close().catch(() => {});
+    server.kill('SIGTERM');
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  });
+
+  await waitForHealth();
+
+  browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  page.on('pageerror', (err) => pageErrors.push(`desktop: ${err.message}`));
+
+  await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'domcontentloaded' });
+  await page.waitForLoadState('networkidle');
+
+  // The composer and the server-driven connection state must both be live. The
+  // empty-state copy only mentions retention hours once /api/session answered,
+  // so this doubles as the "actually connected" assertion.
+  await page.waitForSelector('#downloadButton:not([disabled])', { timeout: 15_000 });
+  const helpersLoaded = await page.evaluate(
+    () =>
+      typeof window.ensureFolderAccess === 'function' &&
+      typeof window.loadSaveHandle === 'function'
+  );
+  if (!helpersLoaded) pageErrors.push('save-folders.js did not load before app.js');
+  await page.waitForFunction(
+    () => {
+      const note = document.querySelector('#emptyText')?.textContent || '';
+      return /deleted after/i.test(note) && !/checking/i.test(note);
+    },
+    { timeout: 15_000 }
+  );
+
+  // Drive a real download through the composer. The mock engine finishes in
+  // well under a second once the scheduler picks the job up.
+  await page.fill('#urls', 'https://www.youtube.com/watch?v=smoke-test-1');
+  await page.click('#downloadButton');
+  await page.waitForFunction(
+    () => /ready to save|saved/i.test(document.querySelector('#filmstrip .tile-badge')?.textContent || ''),
+    { timeout: 30_000 }
+  );
+
+  // Nothing may overflow horizontally at a phone width — the Safari regression
+  // this app shipped with once looked exactly like this.
+  const mobile = await context.newPage();
+  await mobile.setViewportSize({ width: 390, height: 844 });
+  mobile.on('pageerror', (err) => pageErrors.push(`mobile: ${err.message}`));
+  await mobile.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'domcontentloaded' });
+  await mobile.waitForLoadState('networkidle');
+  const overflow = await mobile.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+  );
+  if (overflow > 1) pageErrors.push(`mobile horizontal overflow: ${overflow}px`);
+
+  // Settings must open and close cleanly.
+  await mobile.click('#settingsButton');
+  await mobile.waitForFunction(() => document.querySelector('#settingsModal')?.hidden === false, {
+    timeout: 5_000
+  });
+  await mobile.click('#settingsClose');
+  await mobile.waitForFunction(() => document.querySelector('#settingsModal')?.hidden === true, {
+    timeout: 5_000
+  });
+
+  if (pageErrors.length) {
+    throw new Error(`uncaught page errors:\n${pageErrors.join('\n')}`);
+  }
+});

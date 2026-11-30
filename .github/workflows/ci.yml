@@ -54,3 +54,17 @@ jobs:
       - name: Verify non-root user and tools
         run: |
           docker run --rm --entrypoint sh snagly:ci -c 'test "$(id -u)" != "0" && /opt/ytdlp/bin/yt-dlp --version && python3 -c "import yt_dlp, yt_dlp_ejs" && ffmpeg -version | head -n 1'
+
+  browser:
+    name: Browser smoke
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser

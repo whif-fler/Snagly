@@ -57,3 +57,10 @@ test('app loads the shared name helper before using it', () => {
   const app = index.indexOf('/app.js');
   assert.ok(names >= 0 && app > names, 'local-names.js should load before app.js');
 });
+
+test('app loads the folder helpers before the save flow uses them', () => {
+  const index = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
+  const folders = index.indexOf('/save-folders.js');
+  const app = index.indexOf('/app.js');
+  assert.ok(folders >= 0 && app > folders, 'save-folders.js should load before app.js');
+});

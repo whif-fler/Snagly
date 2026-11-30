@@ -62,9 +62,40 @@ const browserGlobals = {
   TextDecoder: 'readonly'
 };
 
+// Classic browser scripts share one global scope, so helpers defined in one
+// file are legitimately referenced by another (for example app.js calls the
+// folder helpers in save-folders.js).
+const sharedBrowserGlobals = {
+  openHandleDb: 'readonly',
+  idbGet: 'readonly',
+  idbSet: 'readonly',
+  idbDelete: 'readonly',
+  directoryPermission: 'readonly',
+  ensureFolderAccess: 'readonly',
+  reconnectSaveDir: 'readonly',
+  refreshFolderPermissions: 'readonly',
+  loadSaveHandle: 'readonly',
+  saveTarget: 'readonly',
+  renderCloudSave: 'readonly',
+  supportsDirectoryPicker: 'readonly',
+  toast: 'readonly',
+  chooseSaveDir: 'readonly',
+  folderLabel: 'readonly',
+  autoSave: 'readonly',
+  cloud: 'readonly',
+  saveState: 'readonly'
+};
+
 module.exports = [
   {
-    ignores: ['node_modules/**', 'data/**', 'coverage/**', 'apps/web/public/assets/**', '**/*.min.js']
+    ignores: [
+      'node_modules/**',
+      'data/**',
+      'coverage/**',
+      'apps/web/public/assets/**',
+      '**/*.min.js',
+      'apps/web/public/*.js.map'
+    ]
   },
   js.configs.recommended,
   {
@@ -100,17 +131,37 @@ module.exports = [
     }
   },
   {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: 'module',
+      globals: nodeGlobals
+    }
+  },
+  {
+    files: ['tests/browser/**/*.cjs'],
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: 'commonjs',
+      globals: { ...nodeGlobals, document: 'readonly', window: 'readonly' }
+    },
+    rules: { 'no-empty': ['error', { allowEmptyCatch: true }] }
+  },
+  {
     files: ['apps/web/public/**/*.js'],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'script',
-      globals: browserGlobals
+      globals: { ...browserGlobals, ...sharedBrowserGlobals }
     },
     rules: {
       'no-unused-vars': ['error', { args: 'after-used', caughtErrors: 'none', ignoreRestSiblings: true }],
       'no-console': 'off',
       'no-empty': ['error', { allowEmptyCatch: true }],
       'no-control-regex': 'off',
+      // The shared globals above are deliberately declared in more than one
+      // classic browser script.
+      'no-redeclare': 'off',
       eqeqeq: ['error', 'smart']
     }
   }
