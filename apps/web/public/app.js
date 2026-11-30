@@ -1543,7 +1543,8 @@ function deliveryState(job) {
     savedCount: saved,
     failed: job.failed || 0,
     cancelled: job.cancelled || 0,
-    missing: job.missing || 0
+    missing: job.missing || 0,
+    folders: savedFolderNames(job)
   });
   return { ...state, saved, doneTracks };
 }
@@ -1567,7 +1568,8 @@ function tileMetaText(job) {
     missing: job.missing || 0,
     saved: savedTrackCount(job),
     percent: pct,
-    expiresText: cloud.mode === 'cloud' ? expiryText(job) : ''
+    expiresText: cloud.mode === 'cloud' ? expiryText(job) : '',
+    folders: savedFolderNames(job)
   });
 }
 

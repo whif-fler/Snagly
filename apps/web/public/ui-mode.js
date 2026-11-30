@@ -111,6 +111,13 @@
     return parts.join(', ');
   }
 
+  function savedWhere(folders = []) {
+    const names = [...new Set(folders.filter(Boolean))];
+    if (names.length === 1) return `Saved to ${names[0]}`;
+    if (names.length > 1) return `Saved to ${names.length} folders`;
+    return 'Saved to device';
+  }
+
   function downloadBadge({
     mode,
     status,
@@ -119,7 +126,8 @@
     savedCount = 0,
     failed = 0,
     cancelled = 0,
-    missing = 0
+    missing = 0,
+    folders = []
   } = {}) {
     const runtime = runtimeOf(mode);
     const issues = issueText(failed, cancelled, missing);
@@ -129,7 +137,10 @@
     if (expired) return { badge: 'Expired', badgeClass: 'expired' };
     if (runtime === 'cloud') {
       if (doneCount && savedCount >= doneCount) {
-        return { badge: issues ? `Saved · ${issues}` : 'Saved to device', badgeClass: 'saved' };
+        return {
+          badge: issues ? `${savedWhere(folders)} · ${issues}` : savedWhere(folders),
+          badgeClass: 'saved'
+        };
       }
       if (savedCount) {
         return {
@@ -170,7 +181,8 @@
     missing = 0,
     saved = 0,
     percent = 0,
-    expiresText = ''
+    expiresText = '',
+    folders = []
   } = {}) {
     const runtime = runtimeOf(mode);
     const count = Number(trackCount) || 0;
@@ -182,7 +194,8 @@
     }
     if (runtime === 'cloud') {
       if (saved) {
-        return `${noun}, ${saved} saved to this device${issues ? `, ${issues}` : ''}`;
+        const where = savedWhere(folders).replace(/^Saved to /, '');
+        return `${noun}, ${saved} saved to ${where}${issues ? `, ${issues}` : ''}`;
       }
       if (!done && !issues) return `${noun}, waiting to save${expiresText ? `, ${expiresText}` : ''}`;
       return `${noun}, ready to save${issues ? `, ${issues}` : ''}${expiresText ? `, ${expiresText}` : ''}`;

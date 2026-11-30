@@ -294,6 +294,37 @@ test('fully successful jobs keep their existing delivery state', () => {
   assert.equal(local.badgeClass, 'saved');
 });
 
+test('saved cloud jobs name the folder instead of a generic device', () => {
+  const mode = loadMode();
+  const badge = mode.downloadBadge({
+    mode: 'cloud',
+    status: 'done',
+    doneCount: 2,
+    savedCount: 2,
+    folders: ['Music']
+  });
+  assert.equal(badge.badge, 'Saved to Music');
+
+  const summary = mode.downloadSummary({
+    mode: 'cloud',
+    status: 'done',
+    trackCount: 2,
+    done: 2,
+    saved: 2,
+    folders: ['Music']
+  });
+  assert.match(summary, /saved to Music/);
+
+  const spread = mode.downloadBadge({
+    mode: 'cloud',
+    status: 'done',
+    doneCount: 2,
+    savedCount: 2,
+    folders: ['Music', 'Video']
+  });
+  assert.equal(spread.badge, 'Saved to 2 folders');
+});
+
 test('the app ships an explicit unknown runtime state and local-only fallbacks', () => {
   assert.match(appSource, /mode: 'unknown'/);
   assert.match(appSource, /else if \(cloud\.mode === 'local'\)/);

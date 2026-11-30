@@ -7,6 +7,26 @@ const { createApp } = require('./app');
 const { createHttpServer } = require('./http/server');
 const { createLogger } = require('../../../packages/platform/logger');
 
+// A killed yt-dlp process can leave a PyInstaller `_MEI*` directory behind.
+// Remove only old ones so a concurrent process (for example during a rolling
+// restart) is never disturbed.
+function cleanStaleUnpackDirs(dir, maxAgeMs = 60 * 60 * 1000) {
+  const cutoff = Date.now() - maxAgeMs;
+  let entries;
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    if (!entry.isDirectory() || !entry.name.startsWith('_MEI')) continue;
+    const full = path.join(dir, entry.name);
+    try {
+      if (fs.statSync(full).mtimeMs < cutoff) fs.rmSync(full, { recursive: true, force: true });
+    } catch {}
+  }
+}
+
 async function main() {
   const config = loadConfig();
 
@@ -16,6 +36,7 @@ async function main() {
   // data volume instead, which has real disk space.
   const unpackDir = path.join(config.dataDir, 'tmp');
   fs.mkdirSync(unpackDir, { recursive: true });
+  cleanStaleUnpackDirs(unpackDir);
   process.env.TMPDIR = unpackDir;
 
   const logger = createLogger({ level: config.logLevel });

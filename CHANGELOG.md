@@ -58,6 +58,17 @@ All notable changes to Snagly are documented here. The format follows
 - README rewritten around the two actual runtimes, with the hosted Oracle Cloud
   instance disclosed and accurate setup, feature and limitations sections.
 
+### Performance
+
+- Format probes are cached per video and concurrent probes share one yt-dlp run,
+  instead of spawning a new process for every tab or refresh.
+- Fingerprinted JS and CSS are served as immutable for a year; HTML still
+  revalidates so a deploy is visible immediately.
+- Signed download links now live 60 minutes by default instead of 10, so a file
+  no longer disappears while the user picks a folder.
+- Stale PyInstaller unpack directories are removed on startup so the data volume
+  does not grow after interrupted downloads.
+
 ### Fixed
 
 - Multi-track downloads now save directly into the selected folder when Chrome

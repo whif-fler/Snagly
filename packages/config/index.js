@@ -86,7 +86,7 @@ function loadConfig(env = process.env) {
     previewCacheTtlMs: envInt(env.SNAGLY_PREVIEW_CACHE_MINUTES, 15, { min: 1, max: 240 }) * 60 * 1000,
     previewCacheMax: envInt(env.SNAGLY_PREVIEW_CACHE_ENTRIES, 500, { min: 50, max: 5000 }),
     thumbCacheBytes: envInt(env.SNAGLY_THUMB_CACHE_MB, 256, { min: 16, max: 4096 }) * 1024 * 1024,
-    downloadTokenTtlMs: envInt(env.SNAGLY_DOWNLOAD_TOKEN_MINUTES, 10, { min: 1, max: 120 }) * 60 * 1000,
+    downloadTokenTtlMs: envInt(env.SNAGLY_DOWNLOAD_TOKEN_MINUTES, 60, { min: 1, max: 120 }) * 60 * 1000,
     downloadSecret: env.SNAGLY_DOWNLOAD_SECRET || '',
     maxSsePerUser: envInt(env.SNAGLY_MAX_SSE, 3, { min: 1, max: 20 }),
     logLevel: env.SNAGLY_LOG_LEVEL || 'info',

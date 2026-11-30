@@ -18,6 +18,8 @@ const nowIso = () => new Date().toISOString();
 
 function createJobsService({ db, adapter, files, config, scheduler, signer, tools }) {
   const previewCache = new Map(); // `${userId}:${url}` -> { expires, value }
+  const probeCache = new Map(); // normalized url -> { expires, value }
+  const probeInFlight = new Map(); // normalized url -> Promise
 
   // Bound the in-memory preview cache. Expired entries are dropped first, then
   // the oldest entries, so many users or many distinct links cannot grow it
@@ -32,6 +34,22 @@ function createJobsService({ db, adapter, files, config, scheduler, signer, tool
       const oldest = previewCache.keys().next().value;
       if (oldest === undefined) break;
       previewCache.delete(oldest);
+    }
+  }
+
+  // Format probing spawns yt-dlp, so reuse a result for a few minutes and
+  // collapse concurrent probes for the same video into one process. The same
+  // link is often probed by several browser tabs, or again after a refresh.
+  function trimProbeCache() {
+    const now = Date.now();
+    for (const [key, item] of probeCache) {
+      if (item.expires <= now) probeCache.delete(key);
+    }
+    const max = config.previewCacheMax || 500;
+    while (probeCache.size >= max) {
+      const oldest = probeCache.keys().next().value;
+      if (oldest === undefined) break;
+      probeCache.delete(oldest);
     }
   }
 
@@ -123,7 +141,23 @@ function createJobsService({ db, adapter, files, config, scheduler, signer, tool
   async function probe(url) {
     const parsed = parseYouTubeUrl(url);
     if (!parsed) throw Object.assign(new Error('A YouTube link is required'), { status: 400 });
-    return adapter.probe(parsed.toString());
+    const key = parsed.toString();
+    const cached = probeCache.get(key);
+    if (cached && cached.expires > Date.now()) return cached.value;
+    if (probeInFlight.has(key)) return probeInFlight.get(key);
+    const pending = adapter
+      .probe(key)
+      .then((value) => {
+        trimProbeCache();
+        probeCache.set(key, {
+          expires: Date.now() + (config.previewCacheTtlMs || 15 * 60 * 1000),
+          value
+        });
+        return value;
+      })
+      .finally(() => probeInFlight.delete(key));
+    probeInFlight.set(key, pending);
+    return pending;
   }
 
   async function createJobs(userId, body = {}) {

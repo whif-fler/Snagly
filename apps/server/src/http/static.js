@@ -43,6 +43,18 @@ function requestOrigin(req, publicOrigin, trustProxy) {
   return `${proto}://${host}`;
 }
 
+// Docker fingerprints app and styles at build time. Those names can never
+// change content, so browsers may cache them for a year. Everything else stays
+// on a short cache so a deploy is visible immediately.
+function cacheControlFor(file) {
+  const ext = path.extname(file).toLowerCase();
+  if (ext === '.html') return 'no-cache';
+  if (/\.[0-9a-f]{12}\.(?:js|css)$/i.test(path.basename(file))) {
+    return 'public, max-age=31536000, immutable';
+  }
+  return 'public, max-age=3600';
+}
+
 function createStatic({ webDir, security, publicOrigin = '', trustProxy = true }) {
   return function serveStatic(req, res, pathname) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return false;
@@ -87,7 +99,7 @@ function createStatic({ webDir, security, publicOrigin = '', trustProxy = true }
     res.writeHead(200, {
       'Content-Type': type,
       'Content-Length': size,
-      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
+      'Cache-Control': cacheControlFor(file),
       'Last-Modified': stat.mtime.toUTCString()
     });
     if (req.method === 'HEAD') return res.end();
@@ -103,4 +115,4 @@ function createStatic({ webDir, security, publicOrigin = '', trustProxy = true }
   };
 }
 
-module.exports = { createStatic, MIME };
+module.exports = { createStatic, cacheControlFor, MIME };

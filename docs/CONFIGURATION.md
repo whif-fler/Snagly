@@ -56,7 +56,7 @@ proxy. Otherwise a client could spoof `CF-Connecting-IP` and evade IP rate limit
 | `SNAGLY_THUMB_CACHE_MB`         | `256`   | `16..4096` | On-disk thumbnail cache size.                    |
 | `SNAGLY_PREVIEW_CACHE_MINUTES`  | `15`    | `1..240`   | In-memory preview cache TTL.                     |
 | `SNAGLY_PREVIEW_CACHE_ENTRIES`  | `500`   | `50..5000` | Preview cache entries.                           |
-| `SNAGLY_DOWNLOAD_TOKEN_MINUTES` | `10`    | `1..120`   | Signed download link lifetime.                   |
+| `SNAGLY_DOWNLOAD_TOKEN_MINUTES` | `60`    | `1..120`   | Signed download link lifetime.                   |
 
 Files live under:
 
