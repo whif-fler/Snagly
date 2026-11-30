@@ -257,8 +257,31 @@ function createHttpServer(app) {
     if (method === 'POST' && pathname === '/api/probe') {
       if (!security.rateLimit(req, res, 'probe', 60, 60_000, userId)) return;
       const body = await sessions.readJsonBody(req, config.maxBodyBytes);
-      const formats = await jobs.probe(body.url);
-      return sessions.sendJson(res, 200, { formats });
+      try {
+        const formats = await jobs.probe(body.url);
+        return sessions.sendJson(res, 200, { formats });
+      } catch (err) {
+        // A failed probe only means the quality menu stays hidden. Report it
+        // as a client-visible failure instead of an opaque 500 so it does not
+        // look like the whole app is broken.
+        if (err.status) throw err;
+        const status = err.timedOut ? 504 : err.code === 'ENOENT' ? 503 : 422;
+        logger.warn('Format probe failed', {
+          code: err.code,
+          error: err.message,
+          url: String(body.url || '').slice(0, 200)
+        });
+        return sendError(
+          res,
+          status,
+          status === 504
+            ? 'The format check timed out. Try again.'
+            : status === 503
+              ? 'The downloader is unavailable.'
+              : 'Could not read formats for that video.',
+          security
+        );
+      }
     }
 
     if (method === 'POST' && pathname === '/api/jobs') {

@@ -57,7 +57,9 @@ const browserGlobals = {
   setInterval: 'readonly',
   clearInterval: 'readonly',
   console: 'readonly',
-  AbortController: 'readonly'
+  AbortController: 'readonly',
+  TextEncoder: 'readonly',
+  TextDecoder: 'readonly'
 };
 
 module.exports = [

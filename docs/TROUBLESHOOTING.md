@@ -177,6 +177,14 @@ Browsers revoke folder permission when they restart or when the handle is old.
 Press **Reconnect** and grant access again. If the handle is gone, choose the
 folder again. Existing files are not deleted.
 
+### A playlist save says “Name is not allowed”
+
+Snagly cleans folder and file names before writing. If the browser still rejects
+a playlist folder, it saves the tracks directly into the folder you chose rather
+than failing the whole playlist. Update to the current version if you still see
+this error. If it persists, choose a simple local folder such as
+`C:\Users\you\Music` and try again.
+
 ### A signed download link returns 403 or 410
 
 - `403`: the token is for a different job/track, was tampered with, or the signing

@@ -58,6 +58,17 @@ All notable changes to Snagly are documented here. The format follows
 - README rewritten around the two actual runtimes, with the hosted Oracle Cloud
   instance disclosed and accurate setup, feature and limitations sections.
 
+### Fixed
+
+- Multi-track downloads now save directly into the selected folder when Chrome
+  rejects a playlist folder name, instead of failing every track with
+  `getDirectoryHandle` and “Name is not allowed”.
+- Folder and file names are normalized and stripped of path separators, control,
+  bidi and zero-width characters before they reach the File System Access API,
+  and are capped by UTF-8 byte length.
+- A failed `/api/probe` request now returns `422`, `503` or `504` with a useful
+  message instead of an opaque `500`.
+
 ## [2.0.0] — 2026-11-27
 
 ### Added

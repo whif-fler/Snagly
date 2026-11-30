@@ -45,8 +45,11 @@ need authentication.
 | `413`  | Body, file, archive or response too large                        |
 | `415`  | Wrong content type or unsupported thumbnail type                 |
 | `421`  | Host header not allowed                                          |
+| `422`  | The media could not be read (for example a failed format probe)  |
 | `429`  | Rate limit or per-user limit; see `Retry-After`                  |
 | `500`  | Unexpected server error (details are logged, not returned)       |
+| `503`  | A required downloader tool is unavailable                        |
+| `504`  | The downloader timed out                                         |
 
 ## Capabilities
 
@@ -239,7 +242,9 @@ Returns `{ "sources": [...], "errors": [...] }`. Each source has `url`, `title`,
 ### `POST /api/probe`
 
 Body: `{ "url": "https://..." }`. Returns `{ "formats": [...] }` for the video
-quality selector. YouTube-only, HTTPS-only, rate limited.
+quality selector. YouTube-only, HTTPS-only, rate limited. If yt-dlp cannot read
+the video, the endpoint returns `422`; a missing binary returns `503` and a
+timeout returns `504`.
 
 ## Formats
 

@@ -443,6 +443,20 @@ test('session bootstrap is rate limited per client', async (t) => {
   assert.ok(last.headers.get('retry-after'));
 });
 
+test('a failed format probe reports a clean client error', async (t) => {
+  const server = await startTestServer();
+  t.after(() => server.close());
+  const session = await newSession(server.base);
+  server.app.jobs.probe = async () => {
+    throw Object.assign(new Error('yt-dlp failed'), { code: 'EEXIT' });
+  };
+  const failed = await session.post('/api/probe', {
+    url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+  });
+  assert.equal(failed.res.status, 422);
+  assert.match(failed.data.error, /formats/i);
+});
+
 test('tag editing rejects unsupported-only tag payloads', async (t) => {
   const server = await startTestServer();
   t.after(() => server.close());

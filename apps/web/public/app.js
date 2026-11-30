@@ -2,6 +2,7 @@
 
 const $ = (id) => document.getElementById(id);
 const SnaglyMode = window.SnaglyMode;
+const { safeLocalName } = window.SnaglyNames;
 
 const ui = {
   urls: $('urls'),
@@ -658,15 +659,6 @@ async function idbDelete(key) {
   }
 }
 
-function safeLocalName(value, fallback = 'track') {
-  const cleaned = String(value || '')
-    .replace(/[<>:"/\\|?*\x00-\x1f]/g, '')
-    .replace(/[. ]+$/g, '')
-    .trim()
-    .slice(0, 160);
-  return cleaned || fallback;
-}
-
 async function directoryPermission(handle, request = false) {
   if (!handle) return false;
   try {
@@ -877,8 +869,15 @@ async function saveTrack(job, track, { force = false, batch = false, interactive
     try {
       let folder = target.handle;
       if (job.trackCount > 1) {
-        const folderName = safeLocalName(job.folderName || job.title || 'Playlist', 'Playlist');
-        folder = await folder.getDirectoryHandle(folderName, { create: true });
+        const folderName = safeLocalName(job.folderName || job.title || 'Playlist', 'Playlist', 120);
+        try {
+          folder = await folder.getDirectoryHandle(folderName, { create: true });
+        } catch (err) {
+          // Some filesystems and browser builds reject otherwise valid names.
+          // Saving into the chosen folder is better than losing the download.
+          if (err?.name !== 'NotAllowedError' && err?.name !== 'TypeError') throw err;
+          folder = target.handle;
+        }
       }
       const filename = safeLocalName(
         track.filename || `${String(track.index).padStart(2, '0')} - ${track.title}`,
@@ -940,7 +939,9 @@ async function saveTrack(job, track, { force = false, batch = false, interactive
         renderCloudSave();
         if (!batch) toast('That folder is no longer available. Choose a folder again.', 'error');
       } else if (!batch) {
-        toast(`Could not save ${track.title}: ${err.message}`, 'error');
+        const reason =
+          err?.name === 'TypeError' ? `${target.name || 'That folder'} rejected the file name.` : err.message;
+        toast(`Could not save ${track.title}: ${reason}`, 'error');
       }
       return false;
     } finally {
