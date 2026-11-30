@@ -221,7 +221,16 @@ function createYtDlpAdapter({
       `${track.video_id}.%(ext)s`
     ];
     if (job.is_video) args.push('--merge-output-format', 'mp4');
-    else args.push('--embed-metadata', '--add-metadata');
+    else {
+      args.push('--embed-metadata', '--add-metadata');
+      // MP3 and M4A can carry embedded cover art. YouTube thumbnails are JPEG,
+      // but normalise them so yt-dlp can attach them even when an extractor
+      // returns a different image format. Other audio containers (FLAC/Opus)
+      // are left alone because embedding there is not reliably supported.
+      if (['.mp3', '.m4a'].includes(format.ext)) {
+        args.push('--embed-thumbnail', '--convert-thumbnails', 'jpg');
+      }
+    }
     if (ffmpegPath) args.push('--ffmpeg-location', ffmpegPath);
     args.push(`https://www.youtube.com/watch?v=${track.video_id}`);
 

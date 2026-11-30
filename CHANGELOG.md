@@ -68,6 +68,8 @@ All notable changes to Snagly are documented here. The format follows
   and are capped by UTF-8 byte length.
 - A failed `/api/probe` request now returns `422`, `503` or `504` with a useful
   message instead of an opaque `500`.
+- MP3 and M4A downloads now embed the YouTube thumbnail as cover art. The
+  metadata rewrite uses stream copy, so the embedded image is preserved.
 
 ## [2.0.0] — 2026-11-27
 
