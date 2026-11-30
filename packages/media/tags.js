@@ -9,9 +9,7 @@ const { runProcess } = require('../platform/process');
 // (car stereos, older phones) cannot read cover art from v2.4. Keep the rewrite
 // at v2.3 and add the v1 fallback for the widest compatibility.
 function id3CompatibilityArgs(ext) {
-  return String(ext).toLowerCase() === '.mp3'
-    ? ['-id3v2_version', '3', '-write_id3v1', '1']
-    : [];
+  return String(ext).toLowerCase() === '.mp3' ? ['-id3v2_version', '3', '-write_id3v1', '1'] : [];
 }
 
 /**

@@ -109,7 +109,9 @@ function createMockAdapter({ stepDelayMs = 25, bytes = 96 * 1024 } = {}) {
 function artistFor(entry) {
   const direct = String(entry?.artist || entry?.uploader || entry?.channel || '').trim();
   if (direct) return direct.slice(0, 200);
-  const match = String(entry?.title || '').trim().match(/^(.{2,80}?)\s*[-–—]\s*(.+)$/);
+  const match = String(entry?.title || '')
+    .trim()
+    .match(/^(.{2,80}?)\s*[-–—]\s*(.+)$/);
   return match ? match[1].trim().slice(0, 200) : '';
 }
 
