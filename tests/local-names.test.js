@@ -43,6 +43,14 @@ test('safeLocalName caps names by UTF-8 bytes without splitting characters', () 
   assert.ok(!name.includes('\uFFFD'));
 });
 
+test('safeLocalName never leaves half an emoji when truncating', () => {
+  const { safeLocalName } = loadNames();
+  const name = safeLocalName('a😀'.repeat(30), 'track', 10);
+  assert.ok(new TextEncoder().encode(name).length <= 10);
+  const roundTrip = new TextDecoder().decode(new TextEncoder().encode(name));
+  assert.equal(roundTrip, name);
+});
+
 test('app loads the shared name helper before using it', () => {
   const index = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
   const names = index.indexOf('/local-names.js');

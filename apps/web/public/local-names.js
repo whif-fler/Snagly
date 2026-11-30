@@ -21,7 +21,11 @@
     if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i.test(cleaned)) cleaned = `_${cleaned}`;
     if (!cleaned || cleaned === '.' || cleaned === '..') return fallback;
     const encoder = new TextEncoder();
-    while (encoder.encode(cleaned).length > maxBytes) cleaned = cleaned.slice(0, -1);
+    // Truncate by code point, not UTF-16 unit, so an emoji is never split into
+    // a lone surrogate that the browser rejects as an invalid name.
+    const chars = Array.from(cleaned);
+    while (chars.length && encoder.encode(chars.join('')).length > maxBytes) chars.pop();
+    cleaned = chars.join('');
     return cleaned.replace(/[. ]+$/g, '') || fallback;
   }
 
