@@ -22,38 +22,27 @@ COPY packages/storage/package.json packages/storage/package.json
 # and installs workspace links if any are added later.
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 
-FROM node:24-bookworm-slim AS tools
-
-ARG YTDLP_VERSION=2026.11.23
-ARG TARGETARCH
-
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates curl \
-  && rm -rf /var/lib/apt/lists/*
-
-# Download the pinned standalone binary and verify it against the release
-# checksum before it enters the runtime image.
-RUN set -eux; \
-  case "${TARGETARCH:-amd64}" in \
-    amd64) asset="yt-dlp_linux" ;; \
-    arm64) asset="yt-dlp_linux_aarch64" ;; \
-    *) echo "Unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
-  esac; \
-  base="https://github.com/yt-dlp/yt-dlp/releases/download/${YTDLP_VERSION}"; \
-  curl -fsSLo "/tmp/${asset}" "${base}/${asset}"; \
-  curl -fsSLo /tmp/SHA2-256SUMS "${base}/SHA2-256SUMS"; \
-  cd /tmp; \
-  grep " ${asset}\$" SHA2-256SUMS | sha256sum -c -; \
-  install -m 0755 "/tmp/${asset}" /usr/local/bin/yt-dlp; \
-  /usr/local/bin/yt-dlp --version
-
 FROM node:24-bookworm-slim AS runtime
 
+# yt-dlp is installed as a pinned Python package instead of the PyInstaller
+# binary. The binary re-extracts ~50 MB into a temporary directory on every
+# launch, which slowed parallel downloads and previously exhausted /tmp. The
+# separate yt-dlp-ejs package supplies the YouTube JS challenge code, so no
+# component is fetched from GitHub while a download is running.
+ARG YTDLP_VERSION=2026.11.23
+ARG YTDLP_EJS_VERSION=0.8.0
+
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates ffmpeg tini \
+  && apt-get install -y --no-install-recommends \
+    ca-certificates ffmpeg tini python3 python3-venv \
   && rm -rf /var/lib/apt/lists/*
 
-COPY --from=tools /usr/local/bin/yt-dlp /usr/local/bin/yt-dlp
+RUN python3 -m venv /opt/ytdlp \
+  && /opt/ytdlp/bin/pip install --no-cache-dir --disable-pip-version-check \
+    "yt-dlp==${YTDLP_VERSION}" "yt-dlp-ejs==${YTDLP_EJS_VERSION}" \
+  && /opt/ytdlp/bin/yt-dlp --version \
+  && /opt/ytdlp/bin/python -c "import yt_dlp, yt_dlp_ejs"
+
 COPY --from=deps /app/node_modules ./node_modules
 
 WORKDIR /app
@@ -83,9 +72,12 @@ ENV NODE_ENV=production \
   SNAGLY_DATA_DIR=/data \
   SNAGLY_WEB_DIR=/app/apps/web/public \
   SNAGLY_MEDIA_ENGINE=real \
-  SNAGLY_YTDLP_PATH=/usr/local/bin/yt-dlp \
+  SNAGLY_YTDLP_PATH=/opt/ytdlp/bin/yt-dlp \
   SNAGLY_FFMPEG_PATH=/usr/bin/ffmpeg \
   HOME=/tmp
+
+# Keep the venv first so `yt-dlp` and `python3` resolve inside the container.
+ENV PATH="/opt/ytdlp/bin:${PATH}"
 
 RUN mkdir -p /data \
   && chown -R node:node /data /app

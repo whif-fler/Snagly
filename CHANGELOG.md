@@ -60,6 +60,9 @@ All notable changes to Snagly are documented here. The format follows
 
 ### Performance
 
+- The container installs yt-dlp and yt-dlp-ejs from PyPI at pinned versions
+  instead of the PyInstaller binary, so every download starts without unpacking
+  ~50 MB and no JS component is fetched from GitHub at runtime.
 - Format probes are cached per video and concurrent probes share one yt-dlp run,
   instead of spawning a new process for every tab or refresh.
 - Fingerprinted JS and CSS are served as immutable for a year; HTML still

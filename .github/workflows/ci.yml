@@ -53,4 +53,4 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Verify non-root user and tools
         run: |
-          docker run --rm --entrypoint sh snagly:ci -c 'test "$(id -u)" != "0" && /usr/local/bin/yt-dlp --version && ffmpeg -version | head -n 1'
+          docker run --rm --entrypoint sh snagly:ci -c 'test "$(id -u)" != "0" && /opt/ytdlp/bin/yt-dlp --version && python3 -c "import yt_dlp, yt_dlp_ejs" && ffmpeg -version | head -n 1'

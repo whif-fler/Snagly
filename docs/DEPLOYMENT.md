@@ -195,7 +195,7 @@ curl -fsS https://snagly.example.com/healthz
 
 # Check the container is not root and tools are present:
 docker compose exec snagly id
-docker compose exec snagly /usr/local/bin/yt-dlp --version
+docker compose exec snagly /opt/ytdlp/bin/yt-dlp --version
 docker compose exec snagly ffmpeg -version | head -n 1
 
 # Inspect the persistent volume:

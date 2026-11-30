@@ -109,7 +109,7 @@ To reproduce the Docker checks locally:
 docker compose build
 docker compose up -d
 docker compose exec snagly id
-docker compose exec snagly /usr/local/bin/yt-dlp --version
+docker compose exec snagly /opt/ytdlp/bin/yt-dlp --version
 docker compose exec snagly ffmpeg -version | head -n 1
 curl -fsS http://127.0.0.1:4174/healthz
 ```

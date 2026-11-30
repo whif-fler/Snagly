@@ -126,7 +126,7 @@ computer.
 | ----------- | ----------------------- | ------------------------------------------------ |
 | Node.js     | 22.13+                  | 22.13+ (the container pins Node 24)              |
 | OS          | Windows 10/11           | Linux (Docker Compose)                           |
-| yt-dlp      | `setup-local.bat`       | pinned and checksum-verified in the image        |
+| yt-dlp      | `setup-local.bat`       | pinned version installed from PyPI in the image  |
 | FFmpeg      | `setup-local.bat`       | installed into the image                         |
 | Docker      | —                       | Docker Engine + Compose v2                       |
 | Browser     | Chrome, Edge or Firefox | Any modern browser; folder saving needs Chromium |

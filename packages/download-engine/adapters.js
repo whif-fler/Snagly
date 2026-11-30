@@ -116,6 +116,27 @@ function artistFor(entry) {
 }
 
 /**
+ * Flags shared by every yt-dlp invocation. Kept separate so the argument list
+ * can be asserted without spawning a process.
+ */
+function ytDlpBaseArgs({ cookiesFile = '', jsRuntimePath = '' } = {}) {
+  return [
+    '--ignore-config',
+    '--no-warnings',
+    '--no-cache-dir',
+    '--socket-timeout',
+    '20',
+    '--retries',
+    '3',
+    ...(cookiesFile ? ['--cookies', cookiesFile] : []),
+    // YouTube serves JS challenges (n/signature) that yt-dlp solves with a
+    // real JS runtime. The yt-dlp-ejs package installed beside yt-dlp supplies
+    // the challenge code, so nothing is fetched from GitHub during a download.
+    ...(jsRuntimePath ? ['--js-runtimes', `node:${jsRuntimePath}`] : [])
+  ];
+}
+
+/**
  * Production adapter. Every argument is server-owned; titles, URLs and format
  * keys are validated before they reach yt-dlp. No shell, no user config.
  */
@@ -132,19 +153,7 @@ function createYtDlpAdapter({
     err.code = 'ENOENT';
     throw err;
   }
-  const base = [
-    '--ignore-config',
-    '--no-warnings',
-    '--no-cache-dir',
-    '--socket-timeout',
-    '20',
-    '--retries',
-    '3',
-    ...(cookiesFile ? ['--cookies', cookiesFile] : []),
-    // YouTube serves JS challenges (n/signature) that yt-dlp solves with a
-    // real JS runtime plus its ejs component. Node is always present here.
-    ...(jsRuntimePath ? ['--js-runtimes', `node:${jsRuntimePath}`, '--remote-components', 'ejs:github'] : [])
-  ];
+  const base = ytDlpBaseArgs({ cookiesFile, jsRuntimePath });
 
   function normalizeThumb(value) {
     if (!value) return null;
@@ -344,4 +353,10 @@ function createYtDlpAdapter({
   return { name: 'yt-dlp', extract, probe, download };
 }
 
-module.exports = { createMockAdapter, createYtDlpAdapter, mockId, artistFor };
+module.exports = {
+  createMockAdapter,
+  createYtDlpAdapter,
+  mockId,
+  artistFor,
+  ytDlpBaseArgs
+};

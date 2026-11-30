@@ -16,7 +16,7 @@ services:
       SNAGLY_HOST: 0.0.0.0
       SNAGLY_PORT: 4174
       SNAGLY_WEB_DIR: /app/apps/web/public
-      SNAGLY_YTDLP_PATH: /usr/local/bin/yt-dlp
+      SNAGLY_YTDLP_PATH: /opt/ytdlp/bin/yt-dlp
       SNAGLY_FFMPEG_PATH: /usr/bin/ffmpeg
       SNAGLY_MEDIA_ENGINE: real
       HOME: /tmp
