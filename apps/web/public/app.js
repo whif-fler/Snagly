@@ -841,33 +841,6 @@ async function chooseSaveDir(kind = 'audio') {
   }
 }
 
-// Some players ignore artwork embedded in MP3 tags. Save the YouTube cover
-// alongside the audio as a real JPG too: a matching file for each track and a
-// folder.jpg for players that read album folders.
-async function saveCompanionCover(folder, filename, track) {
-  if (!track?.videoId) return;
-  const thumb = `https://i.ytimg.com/vi/${encodeURIComponent(track.videoId)}/hqdefault.jpg`;
-  const res = await fetch(`/api/thumb?u=${encodeURIComponent(thumb)}`, {
-    credentials: 'same-origin',
-    cache: 'force-cache'
-  });
-  if (!res.ok) return;
-  const data = await res.arrayBuffer();
-  const base = filename.replace(/\.[^.]+$/, '');
-  const names = [`${base}.jpg`];
-  if (Number(track.index) === 1) names.push('folder.jpg');
-  for (const name of names) {
-    try {
-      const handle = await folder.getFileHandle(name, { create: true });
-      const writable = await handle.createWritable();
-      await writable.write(data);
-      await writable.close();
-    } catch {
-      // A read-only or unusual folder must not fail the audio save.
-    }
-  }
-}
-
 async function saveTrack(job, track, { force = false, batch = false, interactive = false } = {}) {
   if (!track?.downloadUrl && !track?.id) return false;
   const kind = kindForJob(job);
@@ -935,13 +908,6 @@ async function saveTrack(job, track, { force = false, batch = false, interactive
       }
       writable = null;
       markSaved(track.id, true, target.name);
-      if (kind === 'audio') {
-        try {
-          await saveCompanionCover(folder, filename, track);
-        } catch {
-          // Embedded artwork is already in the MP3; this is a bonus file.
-        }
-      }
       target.needsPermission = false;
       return true;
     } catch (err) {

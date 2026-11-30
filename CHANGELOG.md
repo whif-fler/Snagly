@@ -70,13 +70,13 @@ All notable changes to Snagly are documented here. The format follows
   message instead of an opaque `500`.
 - MP3 and M4A downloads now embed the YouTube thumbnail as cover art. The
   metadata rewrite uses stream copy, so the embedded image is preserved.
+- MP3 tag rewrites stay on ID3v2.3 with a v1 fallback instead of FFmpeg's
+  default v2.4, so cover art is readable by older players and car stereos.
 - Artist tags now fall back to the `Artist - Title` shape when YouTube omits
   uploader metadata, and empty fields no longer overwrite tags yt-dlp embedded.
 - yt-dlp now unpacks into the persistent data volume instead of the small
   `/tmp` tmpfs, so parallel downloads no longer fail with
   `Failed to extract entry`.
-- Folder saving also writes the cover as a JPG beside each MP3, plus
-  `folder.jpg` for the first track, for players that ignore embedded artwork.
 
 ## [2.0.0] — 2026-11-27
 
