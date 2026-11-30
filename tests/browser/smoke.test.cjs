@@ -148,10 +148,45 @@ test('browser smoke: connect, download, mobile layout, settings', { timeout: 120
   // well under a second once the scheduler picks the job up.
   await page.fill('#urls', 'https://www.youtube.com/watch?v=smoke-test-1');
   await page.click('#downloadButton');
+  // The debounced preview must not fire a "paste a link" error after the
+  // composer clears itself, and the progress card must actually be on screen.
+  await page.waitForTimeout(700);
+  const started = await page.evaluate(() => {
+    const stray = [...document.querySelectorAll('#toasts .toast')].some((el) =>
+      /paste at least one link/i.test(el.textContent || '')
+    );
+    const card = document.querySelector('#activity');
+    const rect = card.getBoundingClientRect();
+    const visible = !card.hidden && rect.top < window.innerHeight && rect.bottom > 0;
+    return { stray, visible };
+  });
+  if (started.stray) pageErrors.push('spurious empty-link toast after starting a download');
+  if (!started.visible) pageErrors.push('download activity card was not revealed after start');
   await page.waitForFunction(
     () => /ready to save|saved/i.test(document.querySelector('#filmstrip .tile-badge')?.textContent || ''),
     { timeout: 30_000 }
   );
+
+  // The activity card should finish on a calm, explicit result instead of
+  // vanishing the instant the job completes.
+  await page.waitForFunction(() => document.querySelector('#activity')?.classList.contains('is-complete'), {
+    timeout: 10_000
+  });
+  const feedback = await page.evaluate(() => ({
+    stages: [...document.querySelectorAll('#stageRail .stage-label')].map((el) => el.textContent.trim()),
+    marks: document.querySelectorAll('#stageRail .stage-mark').length,
+    percent: document.querySelector('#activityPercent')?.textContent,
+    note: document.querySelector('#activityNote')?.textContent || '',
+    libraryAction: document.querySelector('#activityLibraryButton')?.hidden === false
+  }));
+  const expectedStages = ['Queued', 'Fetching info', 'Downloading', 'Converting & tagging', 'Ready'];
+  if (feedback.stages.join('|') !== expectedStages.join('|') || feedback.marks !== 5) {
+    pageErrors.push('download stage rail is incomplete');
+  }
+  if (feedback.percent !== '100%' || !/ready|save/i.test(feedback.note)) {
+    pageErrors.push('download completion feedback is unclear');
+  }
+  if (!feedback.libraryAction) pageErrors.push('completion state has no library action');
 
   // Nothing may overflow horizontally at a phone width — the Safari regression
   // this app shipped with once looked exactly like this.

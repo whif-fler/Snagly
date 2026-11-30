@@ -42,6 +42,9 @@ const ui = {
   activityTotal: $('activityTotal'),
   activityTrack: $('activityTrack'),
   activityMeta: $('activityMeta'),
+  activityNote: $('activityNote'),
+  activityLibrary: $('activityLibraryButton'),
+  overallBarTrack: $('overallBarTrack'),
   pause: $('pauseButton'),
   wave: $('wave'),
   filmstrip: $('filmstrip'),
@@ -1105,15 +1108,20 @@ function renderNotifyToggle() {
   ui.notifyToggle.checked = supported && notifyEnabled && Notification.permission === 'granted';
 }
 
+const ACTIVITY_STAGES = ['queued', 'fetching', 'downloading', 'processing', 'ready'];
+const ACTIVITY_COMPLETE_HOLD_MS = 9000;
+let activitySnapshot = null;
+let activityCompleteUntil = 0;
+
 function phaseLabel(track) {
   return SnaglyMode.phaseText(track?.phase);
 }
 
 function renderStages(stage) {
-  const order = ['queued', 'fetching', 'downloading', 'processing', 'ready'];
-  const index = Math.max(0, order.indexOf(stage));
+  const index = Math.max(0, ACTIVITY_STAGES.indexOf(stage));
+  ui.stageRail.style.setProperty('--stage-progress', `${(index / (ACTIVITY_STAGES.length - 1)) * 100}%`);
   for (const item of ui.stageRail.children) {
-    const i = order.indexOf(item.dataset.stage);
+    const i = ACTIVITY_STAGES.indexOf(item.dataset.stage);
     item.classList.toggle('done', i < index);
     item.classList.toggle('current', i === index);
     if (i === index) item.setAttribute('aria-current', 'step');
@@ -1121,21 +1129,95 @@ function renderStages(stage) {
   }
 }
 
+function activityNoteFor(track) {
+  if (status.paused) return 'Paused. Finished tracks are already in your library.';
+  if (!track) return 'Queued. The next track starts automatically.';
+  if (track.phase === 'processing') return 'Finishing tags and cover art. Almost ready.';
+  if (track.phase === 'preparing') return 'Checking the link and collecting track details.';
+  return 'You can leave this tab open. The server keeps working.';
+}
+
+function fillWave(filled) {
+  const bars = ui.wave.children;
+  const count = Math.round((filled / 100) * bars.length);
+  for (let i = 0; i < bars.length; i++) {
+    bars[i].classList.toggle('filled', i < count);
+    bars[i].classList.toggle('leading', !status.paused && i === count && count < bars.length);
+  }
+}
+
+function renderActivityComplete(snapshot) {
+  const issues = (snapshot.failed || 0) + (snapshot.cancelled || 0);
+  const hasIssues = issues > 0;
+  const finished = hasIssues ? Math.min(snapshot.done, snapshot.total) : snapshot.total;
+  const percent = hasIssues ? Math.min(100, Math.round((finished / Math.max(1, snapshot.total)) * 100)) : 100;
+  ui.activity.hidden = false;
+  ui.activity.classList.add('is-complete');
+  ui.activity.classList.toggle('has-issues', hasIssues);
+  ui.activity.setAttribute('aria-busy', 'false');
+  ui.activityTitle.textContent = hasIssues ? 'Finished with a few issues' : 'Ready when you are';
+  ui.activityTrack.textContent = hasIssues
+    ? `${finished} of ${snapshot.total} finished. Open the library to review them.`
+    : `${snapshot.total} ${snapshot.total === 1 ? 'track is' : 'tracks are'} ready in your library.`;
+  ui.activityPercent.textContent = `${percent}%`;
+  ui.activityTotal.textContent = `(${finished} of ${snapshot.total})`;
+  ui.overallBar.style.width = `${percent}%`;
+  ui.overallBarTrack.setAttribute('aria-valuenow', String(percent));
+  renderStages('ready');
+  ui.activityMeta.innerHTML = hasIssues
+    ? `<span class="warn">${issues} ${issues === 1 ? 'track needs' : 'tracks need'} attention</span>`
+    : 'Finished just now';
+  ui.activityNote.textContent = hasIssues
+    ? 'Open the library to retry or see what happened.'
+    : 'Files stay on the server until you save them to this device.';
+  ui.activeTracks.innerHTML = '';
+  fillWave(100);
+  ui.pause.hidden = true;
+  ui.cancelButton.hidden = true;
+  ui.activityLibrary.hidden = false;
+}
+
 function renderActivity() {
   const active = jobs.filter((j) => j.status === 'running' || j.status === 'queued');
   if (!active.length) {
+    if (activitySnapshot && !activityCompleteUntil) {
+      activityCompleteUntil = Date.now() + ACTIVITY_COMPLETE_HOLD_MS;
+    }
+    if (activitySnapshot && Date.now() < activityCompleteUntil) {
+      renderActivityComplete(activitySnapshot);
+      return;
+    }
+    activitySnapshot = null;
+    activityCompleteUntil = 0;
     ui.activity.hidden = true;
+    ui.activity.classList.remove('is-complete', 'has-issues');
+    ui.activity.setAttribute('aria-busy', 'false');
+    ui.pause.hidden = false;
+    ui.activityLibrary.hidden = true;
     return;
   }
+
+  activityCompleteUntil = 0;
   ui.activity.hidden = false;
+  ui.activity.classList.remove('is-complete', 'has-issues');
+  ui.activity.setAttribute('aria-busy', 'true');
 
   const total = active.reduce((n, j) => n + j.trackCount, 0);
   const done = active.reduce((n, j) => n + j.done, 0);
   const failed = active.reduce((n, j) => n + j.failed, 0);
+  const cancelled = active.reduce((n, j) => n + (j.cancelled || 0), 0);
   const runningTrack = active.flatMap((j) => j.tracks).find((t) => t.status === 'running');
   const allTracks = active.flatMap((j) => j.tracks);
 
-  ui.activityTitle.textContent = active.length === 1 ? active[0].title : `${active.length} downloads`;
+  activitySnapshot = {
+    title: active.length === 1 ? active[0].title : `${active.length} downloads`,
+    total,
+    done,
+    failed,
+    cancelled
+  };
+
+  ui.activityTitle.textContent = activitySnapshot.title;
   ui.activityTrack.textContent = status.paused
     ? 'Paused. Finished tracks are still available.'
     : runningTrack
@@ -1143,12 +1225,14 @@ function renderActivity() {
       : done && done === total
         ? 'Ready to save to your device'
         : 'Waiting for the next track';
+  ui.activityNote.textContent = activityNoteFor(runningTrack);
 
   const partial = allTracks.reduce((n, t) => n + (t.status === 'done' ? 1 : (t.progress || 0) / 100), 0);
   const overall = total ? Math.min(100, Math.round((partial / total) * 100)) : 0;
   ui.activityPercent.textContent = `${overall}%`;
   ui.activityTotal.textContent = `(${done} of ${total})`;
   ui.overallBar.style.width = `${overall}%`;
+  ui.overallBarTrack.setAttribute('aria-valuenow', String(overall));
 
   let stage = 'queued';
   if (done === total && total > 0) stage = 'ready';
@@ -1164,12 +1248,7 @@ function renderActivity() {
   if (status.paused) bits.push('Paused');
   ui.activityMeta.innerHTML = bits.join(' · ');
 
-  const bars = ui.wave.children;
-  const filled = Math.round((overall / 100) * bars.length);
-  for (let i = 0; i < bars.length; i++) {
-    bars[i].classList.toggle('filled', i < filled);
-    bars[i].classList.toggle('leading', !status.paused && i === filled && filled < bars.length);
-  }
+  fillWave(overall);
 
   const activeTracks = allTracks.filter((t) => t.status === 'running').slice(0, 6);
   ui.activeTracks.innerHTML = activeTracks
@@ -1189,9 +1268,23 @@ function renderActivity() {
     })
     .join('');
 
+  ui.pause.hidden = false;
   ui.pause.textContent = status.paused ? 'Resume' : 'Pause';
   const hasActive = jobs.some((j) => j.status === 'running' || j.status === 'queued');
   ui.cancelButton.hidden = !hasActive;
+  ui.activityLibrary.hidden = true;
+}
+
+// A download starts below the composer, so bring the progress card into view
+// once the first state arrives. "nearest" keeps the movement small on desktop
+// and scrolls just enough on a phone.
+function revealActivitySoon() {
+  requestAnimationFrame(() => {
+    renderActivity();
+    if (ui.activity.hidden) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    ui.activity.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+  });
 }
 
 function deliveryState(job) {
@@ -2411,7 +2504,8 @@ async function startDownload() {
         isVideo
       });
       if (result.created?.length) {
-        const selectedTracks = result.created.reduce((n, job) => n + job.trackCount, 0);
+        clearTimeout(previewDebounce);
+        previewDebounce = null;
         ui.urls.value = '';
         ui.selectionPanel.hidden = true;
         setChooseOpen(false);
@@ -2422,10 +2516,12 @@ async function startDownload() {
         ui.choose.hidden = false;
         ui.trackFilter.hidden = true;
         updateDownloadButton();
-        toast(`Downloading ${selectedTracks} selected track${selectedTracks === 1 ? '' : 's'}.`);
+        // The activity card is revealed below, so a second "Downloading…"
+        // toast would just repeat it and cover the composer.
       }
       for (const err of result.errors || []) toast(`Could not start that link: ${err.error}`, 'error');
       await refresh();
+      if (result.created?.length) revealActivitySoon();
     } catch (err) {
       toast(err.message, 'error');
     } finally {
@@ -2447,6 +2543,8 @@ async function startDownload() {
       isVideo
     });
     if (result.created?.length) {
+      clearTimeout(previewDebounce);
+      previewDebounce = null;
       ui.urls.value = '';
       toast(
         `Added ${result.created.length} download${result.created.length === 1 ? '' : 's'}. ${isVideo ? 'Downloading video' : 'Downloading audio'} now.`
@@ -2456,6 +2554,7 @@ async function startDownload() {
       toast(`Could not read that link: ${err.error}`, 'error');
     }
     await refresh();
+    if (result.created?.length) revealActivitySoon();
   } catch (err) {
     toast(err.message, 'error');
   } finally {
@@ -2544,7 +2643,10 @@ ui.urls.addEventListener('input', () => {
     optionsAutoOpened = true;
   }
   previewDebounce = setTimeout(() => {
-    previewLinks();
+    previewDebounce = null;
+    // The field can be cleared by a successful download before this fires.
+    // Reading it here avoids flashing a "paste a link" error at that moment.
+    if (ui.urls.value.trim()) previewLinks();
   }, 300);
 });
 
@@ -2725,6 +2827,11 @@ ui.pause.addEventListener('click', async () => {
   } catch (err) {
     toast(err.message, 'error');
   }
+});
+
+ui.activityLibrary.addEventListener('click', () => {
+  ui.librarySearch.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  ui.librarySearch.focus({ preventScroll: true });
 });
 
 ui.filmstrip.addEventListener('click', async (event) => {

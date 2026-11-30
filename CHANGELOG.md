@@ -48,6 +48,9 @@ All notable changes to Snagly are documented here. The format follows
 
 ### Changed
 
+- Download activity now reads as a calm five-stage rail with numbered and checked
+  markers, one reassuring status line, and a short "Ready" result that offers an
+  Open library action before it clears.
 - Folder-access helpers (IndexedDB handles, permission checks, reconnect flow)
   and the saved-file registry (saved markers and folder names) now live in
   `save-folders.js` and `saved-files.js` instead of the already large `app.js`.
