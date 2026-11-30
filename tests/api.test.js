@@ -48,6 +48,10 @@ test('session bootstrap, static assets and security headers', async (t) => {
   assert.equal(privacy.status, 200);
   assert.match(await privacy.text(), /privacy/i);
 
+  const names = await fetch(`${server.base}/local-names.js`);
+  assert.equal(names.status, 200);
+  assert.match(await names.text(), /window\.SnaglyNames/);
+
   const health = await fetch(`${server.base}/healthz`);
   assert.equal(health.status, 200);
   assert.equal((await health.json()).ok, true);
