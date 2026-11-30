@@ -104,6 +104,15 @@ function createMockAdapter({ stepDelayMs = 25, bytes = 96 * 1024 } = {}) {
   };
 }
 
+// Flat playlist entries often omit uploader/channel. Music uploads usually
+// carry "Artist - Title" in the title itself, so use that only as a fallback.
+function artistFor(entry) {
+  const direct = String(entry?.artist || entry?.uploader || entry?.channel || '').trim();
+  if (direct) return direct.slice(0, 200);
+  const match = String(entry?.title || '').trim().match(/^(.{2,80}?)\s*[-–—]\s*(.+)$/);
+  return match ? match[1].trim().slice(0, 200) : '';
+}
+
 /**
  * Production adapter. Every argument is server-owned; titles, URLs and format
  * keys are validated before they reach yt-dlp. No shell, no user config.
@@ -169,7 +178,7 @@ function createYtDlpAdapter({
         index: entries.length + 1,
         videoId: id,
         title: String(entry.title || id).slice(0, 300),
-        artist: String(entry.artist || entry.uploader || entry.channel || '').slice(0, 200),
+        artist: artistFor(entry),
         duration: Number.isFinite(entry.duration) ? entry.duration : null
       });
     }
@@ -283,15 +292,23 @@ function createYtDlpAdapter({
     }
 
     if (ffmpegPath && !job.is_video) {
-      try {
-        await writeTags({
-          ffmpegPath,
-          file: target,
-          tags: { title: track.title, artist: track.artist, album: track.album },
-          timeoutMs: 60_000
-        });
-      } catch (err) {
-        logger?.warn('Tagging failed', { trackId: track.id, error: err.message });
+      // Empty values would overwrite tags yt-dlp already embedded, so only
+      // rewrite fields we actually know.
+      const tags = {};
+      if (track.title) tags.title = track.title;
+      if (track.artist) tags.artist = track.artist;
+      if (track.album) tags.album = track.album;
+      if (Object.keys(tags).length) {
+        try {
+          await writeTags({
+            ffmpegPath,
+            file: target,
+            tags,
+            timeoutMs: 60_000
+          });
+        } catch (err) {
+          logger?.warn('Tagging failed', { trackId: track.id, error: err.message });
+        }
       }
     }
     return { filename: path.basename(target), size: fs.statSync(target).size };
@@ -325,4 +342,4 @@ function createYtDlpAdapter({
   return { name: 'yt-dlp', extract, probe, download };
 }
 
-module.exports = { createMockAdapter, createYtDlpAdapter, mockId };
+module.exports = { createMockAdapter, createYtDlpAdapter, mockId, artistFor };

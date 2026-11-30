@@ -70,6 +70,8 @@ All notable changes to Snagly are documented here. The format follows
   message instead of an opaque `500`.
 - MP3 and M4A downloads now embed the YouTube thumbnail as cover art. The
   metadata rewrite uses stream copy, so the embedded image is preserved.
+- Artist tags now fall back to the `Artist - Title` shape when YouTube omits
+  uploader metadata, and empty fields no longer overwrite tags yt-dlp embedded.
 
 ## [2.0.0] — 2026-11-27
 
