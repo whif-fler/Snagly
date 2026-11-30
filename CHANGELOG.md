@@ -53,6 +53,10 @@ All notable changes to Snagly are documented here. The format follows
   `save-folders.js` and `saved-files.js` instead of the already large `app.js`.
   The build fingerprints every referenced script and stylesheet, not just
   `app.js` and `styles.css`.
+- More browser code moved out of `app.js`: preferences, small UI helpers,
+  notifications, quality-menu logic, selection helpers, history export, custom
+  select menus and the library menu now live in their own files, each loaded
+  before `app.js` and covered by the browser smoke test.
 - Settings keeps one stable height, so switching tabs no longer resizes the
   dialog. Taller tabs scroll inside the panel while the footer stays put.
 - Removed the `localBrowserCookies` capability and the local `useCookies` /

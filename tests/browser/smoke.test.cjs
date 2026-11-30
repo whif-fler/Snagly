@@ -97,9 +97,24 @@ test('browser smoke: connect, download, mobile layout, settings', { timeout: 120
       typeof window.ensureFolderAccess === 'function' &&
       typeof window.loadSaveHandle === 'function' &&
       typeof window.isSaved === 'function' &&
-      typeof window.markSaved === 'function'
+      typeof window.markSaved === 'function' &&
+      typeof window.SnaglyPrefs?.readLocal === 'function' &&
+      typeof window.SnaglyUtils?.escapeHtml === 'function' &&
+      typeof window.exportHistory === 'function' &&
+      typeof window.initSelectMenus === 'function' &&
+      typeof window.initLibraryMenu === 'function' &&
+      typeof window.api === 'function' &&
+      typeof window.applySourceFormats === 'function' &&
+      typeof window.setSelectionMode === 'function'
   );
   if (!helpersLoaded) pageErrors.push('extracted helpers did not load before app.js');
+
+  const menusEnhanced = await page.evaluate(
+    () =>
+      [...document.querySelectorAll('select')].length > 0 &&
+      [...document.querySelectorAll('select')].every((select) => select.dataset.enhanced === 'true')
+  );
+  if (!menusEnhanced) pageErrors.push('custom select menus were not initialised');
 
   // Exercise the saved-file registry with a throwaway track to prove the
   // cross-file state actually works in a browser, not just in source text.
@@ -112,6 +127,15 @@ test('browser smoke: connect, download, mobile layout, settings', { timeout: 120
     return ok && !window.isSaved(id);
   });
   if (!markerWorks) pageErrors.push('saved-file registry did not round-trip');
+
+  const prefsWork = await page.evaluate(() => {
+    const key = 'smoke-preference';
+    window.SnaglyPrefs.writeLocal(key, '1');
+    const ok = window.SnaglyPrefs.readLocal(key) === '1';
+    localStorage.removeItem(key);
+    return ok;
+  });
+  if (!prefsWork) pageErrors.push('preferences did not round-trip');
   await page.waitForFunction(
     () => {
       const note = document.querySelector('#emptyText')?.textContent || '';

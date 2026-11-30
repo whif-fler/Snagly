@@ -51,23 +51,34 @@ test('safeLocalName never leaves half an emoji when truncating', () => {
   assert.equal(roundTrip, name);
 });
 
-test('app loads the shared name helper before using it', () => {
+test('app loads every shared helper before using it', () => {
   const index = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
-  const names = index.indexOf('/local-names.js');
   const app = index.indexOf('/app.js');
-  assert.ok(names >= 0 && app > names, 'local-names.js should load before app.js');
+  const helpers = [
+    'local-names.js',
+    'saved-files.js',
+    'save-folders.js',
+    'preferences.js',
+    'ui-utils.js',
+    'export-history.js',
+    'select-menus.js',
+    'library-menu.js',
+    'notifications.js',
+    'format-options.js',
+    'selection.js'
+  ];
+  for (const helper of helpers) {
+    const at = index.indexOf(`/${helper}`);
+    assert.ok(at >= 0 && app > at, `${helper} should load before app.js`);
+  }
 });
 
-test('app loads the folder helpers before the save flow uses them', () => {
-  const index = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
-  const folders = index.indexOf('/save-folders.js');
-  const app = index.indexOf('/app.js');
-  assert.ok(folders >= 0 && app > folders, 'save-folders.js should load before app.js');
-});
-
-test('app loads the saved-file registry before the library reads it', () => {
-  const index = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
-  const registry = index.indexOf('/saved-files.js');
-  const app = index.indexOf('/app.js');
-  assert.ok(registry >= 0 && app > registry, 'saved-files.js should load before app.js');
+test('shared UI helpers escape HTML, proxy thumbnails and parse ranges', () => {
+  const context = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(publicDir, 'ui-utils.js'), 'utf8'), context);
+  const { escapeHtml, thumbSrc, csvCell, parseRange } = context.window.SnaglyUtils;
+  assert.equal(escapeHtml('<a href="x">'), '&lt;a href=&quot;x&quot;&gt;');
+  assert.equal(thumbSrc('//i.ytimg.com/a.jpg'), '/api/thumb?u=https%3A%2F%2Fi.ytimg.com%2Fa.jpg');
+  assert.equal(csvCell('=SUM(1)'), '"\'=SUM(1)"');
+  assert.deepEqual([...parseRange('1,3-5,99', 6)], [1, 3, 4, 5]);
 });
