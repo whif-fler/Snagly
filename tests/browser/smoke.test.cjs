@@ -95,9 +95,23 @@ test('browser smoke: connect, download, mobile layout, settings', { timeout: 120
   const helpersLoaded = await page.evaluate(
     () =>
       typeof window.ensureFolderAccess === 'function' &&
-      typeof window.loadSaveHandle === 'function'
+      typeof window.loadSaveHandle === 'function' &&
+      typeof window.isSaved === 'function' &&
+      typeof window.markSaved === 'function'
   );
-  if (!helpersLoaded) pageErrors.push('save-folders.js did not load before app.js');
+  if (!helpersLoaded) pageErrors.push('extracted helpers did not load before app.js');
+
+  // Exercise the saved-file registry with a throwaway track to prove the
+  // cross-file state actually works in a browser, not just in source text.
+  const markerWorks = await page.evaluate(() => {
+    const id = 'smoke-track';
+    window.markSaved(id, true, 'Music');
+    const ok =
+      window.isSaved(id) && window.savedFolderNames({ tracks: [{ id, status: 'done' }] })[0] === 'Music';
+    window.markSaved(id, false);
+    return ok && !window.isSaved(id);
+  });
+  if (!markerWorks) pageErrors.push('saved-file registry did not round-trip');
   await page.waitForFunction(
     () => {
       const note = document.querySelector('#emptyText')?.textContent || '';

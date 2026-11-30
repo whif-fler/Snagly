@@ -64,3 +64,10 @@ test('app loads the folder helpers before the save flow uses them', () => {
   const app = index.indexOf('/app.js');
   assert.ok(folders >= 0 && app > folders, 'save-folders.js should load before app.js');
 });
+
+test('app loads the saved-file registry before the library reads it', () => {
+  const index = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
+  const registry = index.indexOf('/saved-files.js');
+  const app = index.indexOf('/app.js');
+  assert.ok(registry >= 0 && app > registry, 'saved-files.js should load before app.js');
+});
