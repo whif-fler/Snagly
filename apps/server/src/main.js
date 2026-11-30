@@ -1,5 +1,7 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const { loadConfig } = require('../../../packages/config');
 const { createApp } = require('./app');
 const { createHttpServer } = require('./http/server');
@@ -7,6 +9,15 @@ const { createLogger } = require('../../../packages/platform/logger');
 
 async function main() {
   const config = loadConfig();
+
+  // yt-dlp ships as a PyInstaller binary and unpacks itself on every launch.
+  // The container's /tmp is a small tmpfs, so parallel downloads exhaust it
+  // with "Failed to extract entry". Point child processes at the persistent
+  // data volume instead, which has real disk space.
+  const unpackDir = path.join(config.dataDir, 'tmp');
+  fs.mkdirSync(unpackDir, { recursive: true });
+  process.env.TMPDIR = unpackDir;
+
   const logger = createLogger({ level: config.logLevel });
   const app = createApp(config);
   const server = createHttpServer(app);

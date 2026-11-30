@@ -72,6 +72,9 @@ All notable changes to Snagly are documented here. The format follows
   metadata rewrite uses stream copy, so the embedded image is preserved.
 - Artist tags now fall back to the `Artist - Title` shape when YouTube omits
   uploader metadata, and empty fields no longer overwrite tags yt-dlp embedded.
+- yt-dlp now unpacks into the persistent data volume instead of the small
+  `/tmp` tmpfs, so parallel downloads no longer fail with
+  `Failed to extract entry`.
 
 ## [2.0.0] — 2026-11-27
 
