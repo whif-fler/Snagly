@@ -75,6 +75,8 @@ All notable changes to Snagly are documented here. The format follows
 - yt-dlp now unpacks into the persistent data volume instead of the small
   `/tmp` tmpfs, so parallel downloads no longer fail with
   `Failed to extract entry`.
+- Folder saving also writes the cover as a JPG beside each MP3, plus
+  `folder.jpg` for the first track, for players that ignore embedded artwork.
 
 ## [2.0.0] — 2026-11-27
 
