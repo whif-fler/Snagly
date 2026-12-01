@@ -61,6 +61,30 @@ async function waitForHealth() {
   throw new Error('server did not become healthy');
 }
 
+function waitForExit(child, timeoutMs = 5_000) {
+  if (child.exitCode !== null || child.signalCode) return Promise.resolve();
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, timeoutMs);
+    child.once('exit', () => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+}
+
+// Windows can keep SQLite/WAL handles open for a moment after the child exits.
+async function removeDir(dir, attempts = 20) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+      return;
+    } catch (err) {
+      if (attempt === attempts - 1) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+}
+
 test('browser smoke: connect, download, mobile layout, settings', { timeout: 120_000 }, async (t) => {
   if (!chromium) {
     t.skip('playwright browsers are not installed');
@@ -74,8 +98,11 @@ test('browser smoke: connect, download, mobile layout, settings', { timeout: 120
 
   t.after(async () => {
     if (browser) await browser.close().catch(() => {});
-    server.kill('SIGTERM');
-    fs.rmSync(dataDir, { recursive: true, force: true });
+    if (server.exitCode === null && !server.signalCode) {
+      server.kill('SIGTERM');
+      await waitForExit(server);
+    }
+    await removeDir(dataDir);
   });
 
   await waitForHealth();
