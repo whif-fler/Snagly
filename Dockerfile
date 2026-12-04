@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Multi-stage image: no build tools or npm caches in the runtime layer.
-FROM node:24-bookworm-slim AS deps
+FROM node:26-bookworm-slim AS deps
 
 WORKDIR /app
 ENV NODE_ENV=production
@@ -22,7 +22,7 @@ COPY packages/storage/package.json packages/storage/package.json
 # and installs workspace links if any are added later.
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 
-FROM node:24-bookworm-slim AS runtime
+FROM node:26-bookworm-slim AS runtime
 
 # yt-dlp is installed as a pinned Python package instead of the PyInstaller
 # binary. The binary re-extracts ~50 MB into a temporary directory on every
