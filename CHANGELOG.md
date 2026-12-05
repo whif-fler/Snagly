@@ -27,6 +27,9 @@ All notable changes to Snagly are documented here. The format follows
   mode removes only the server copies.
 - Settings → Storage now shows and changes the local save folder. The folder is
   created if needed, and changing it only affects new downloads.
+- iOS Safari and Chrome now download files and ZIP archives reliably: file links
+  trigger a direct download instead of navigating the page, so downloads no longer
+  error or show "unknown" size and time.
 - A documentation set organized by task: getting started, user guide, runtime
   modes, configuration, testing and troubleshooting, alongside the existing
   architecture, API, deployment and security references.

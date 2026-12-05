@@ -463,6 +463,22 @@ function jobDownloadUrl(job) {
   return singleTrackDownload(job)?.downloadUrl || job?.archiveUrl || null;
 }
 
+// window.location.assign() to a file URL can fail or show an error on iOS
+// Safari and Chrome (both WebKit-based) because the browser intercepts the
+// page navigation. A temporary anchor click triggers the download directly
+// without navigating away, which is the reliable pattern for iOS. The server
+// already sends Content-Disposition: attachment, so the file name comes from
+// the response when download is left empty.
+function triggerDownload(url) {
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = '';
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+}
+
 function pendingSaveCount(kind = '') {
   let count = 0;
   for (const job of jobs) {
@@ -634,7 +650,7 @@ async function saveJob(job, { force = false, interactive = false } = {}) {
     target = targetForJob(job);
     if (!target.handle) {
       const url = jobDownloadUrl(job);
-      if (url) window.location.assign(url);
+      if (url) triggerDownload(url);
       return;
     }
   }
@@ -675,7 +691,7 @@ function downloadOrSaveJob(job, { force = false } = {}) {
   }
   if (supportsDirectoryPicker) return saveJob(job, { force, interactive: true });
   const url = jobDownloadUrl(job);
-  if (url) window.location.assign(url);
+  if (url) triggerDownload(url);
   else toast('Nothing is ready to download yet.', 'error');
 }
 
@@ -727,10 +743,10 @@ async function downloadOrSaveTrack(job, track) {
   }
   if (supportsDirectoryPicker) {
     const saved = await saveTrack(job, track, { force: true, interactive: true });
-    if (!saved && track.downloadUrl) window.location.assign(track.downloadUrl);
+    if (!saved && track.downloadUrl) triggerDownload(track.downloadUrl);
     return;
   }
-  if (track.downloadUrl) window.location.assign(track.downloadUrl);
+  if (track.downloadUrl) triggerDownload(track.downloadUrl);
   else toast('That file is not available.', 'error');
 }
 
@@ -2856,7 +2872,7 @@ ui.filmstrip.addEventListener('click', async (event) => {
     if (jobExpired(job)) {
       toast('That server copy has expired. Download it again to make a new copy.', 'error');
     } else if (job.archiveUrl) {
-      window.location.assign(job.archiveUrl);
+      triggerDownload(job.archiveUrl);
     } else {
       toast('The ZIP is not ready yet.', 'error');
     }
@@ -2944,7 +2960,7 @@ ui.modalZip.addEventListener('click', () => {
     toast('The ZIP is not ready yet.', 'error');
     return;
   }
-  window.location.assign(job.archiveUrl);
+  triggerDownload(job.archiveUrl);
 });
 
 ui.modalYouTube.addEventListener('click', () => {
