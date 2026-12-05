@@ -104,11 +104,27 @@ function streamFile(req, res, { file, size, filename, security }) {
   stream.pipe(res);
 }
 
+function zipSize(entries) {
+  // Exact size of the ZIP that streamZip writes: per entry a local header
+  // (30) + name + file data + data descriptor (16), then a central header
+  // (46) + name per entry, then the end-of-central-directory record (22).
+  // Entries with an empty or overlong name are skipped, matching streamZip.
+  let total = 22;
+  for (const entry of entries) {
+    const nameLen = Buffer.byteLength(String(entry.name || ''), 'utf8');
+    if (!nameLen || nameLen > 512) continue;
+    total += 30 + nameLen + (entry.size || 0) + 16;
+    total += 46 + nameLen;
+  }
+  return total;
+}
+
 async function streamArchive(res, { entries, filename, security }) {
   security.headers(res);
   res.writeHead(200, {
     'Content-Type': 'application/zip',
     'Content-Disposition': contentDisposition(filename),
+    'Content-Length': String(zipSize(entries)),
     'Cache-Control': 'private, no-store',
     'X-Content-Type-Options': 'nosniff'
   });
