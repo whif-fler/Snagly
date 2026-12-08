@@ -42,9 +42,15 @@ test('cloud copy never claims nothing is uploaded; local copy does', () => {
 
   assert.doesNotMatch(cloudFooter, /nothing is uploaded/i);
   assert.doesNotMatch(cloudEmpty, /nothing is uploaded/i);
-  assert.match(cloudFooter, /processed on our server/i);
+  // Copy speaks from the user's side; it never exposes the machine room.
+  assert.doesNotMatch(cloudFooter, /our server/i);
+  assert.doesNotMatch(cloudEmpty, /our server/i);
+  assert.match(cloudFooter, /save the ones you want to keep/i);
   assert.match(cloudFooter, /deleted after 24 hours/i);
-  assert.match(cloudEmpty, /deleted after 24 hours/i);
+  // Retention is stated once, in the footer. The empty state points at the
+  // action instead of repeating the same sentence.
+  assert.doesNotMatch(cloudEmpty, /deleted after/i);
+  assert.match(cloudEmpty, /ready to save/i);
 
   assert.match(mode.footerCopy('local'), /Nothing is uploaded/);
   assert.match(mode.emptyCopy('local'), /Paste a playlist/);
@@ -60,7 +66,7 @@ test('retention copy follows the configured retention window', async () => {
     assert.equal(data.retentionHours, 6);
     assert.equal(mode.retentionHours(data), 6);
     assert.match(mode.footerCopy('cloud', data.retentionHours), /deleted after 6 hours/);
-    assert.match(mode.emptyCopy('cloud', data.retentionHours), /deleted after 6 hours/);
+    assert.doesNotMatch(mode.emptyCopy('cloud', data.retentionHours), /deleted after/i);
   } finally {
     await server.close();
   }
@@ -100,17 +106,17 @@ test('folder picker is hidden in cloud without the File System Access API', () =
   assert.match(cloudSaveSection(), /ui\.saveRow\.hidden = !canPick/);
 });
 
-test('first screen keeps options behind a disclosure', () => {
-  const optionsAt = indexSource.indexOf('<details class="composer-options"');
+test('download settings are visible without a disclosure', () => {
   const formatAt = indexSource.indexOf('id="formatSelect"');
   const folderAt = indexSource.indexOf('id="saveRow"');
   const chooseAt = indexSource.indexOf('id="chooseButton"');
 
-  assert.ok(optionsAt >= 0, 'Options disclosure should exist');
-  assert.ok(formatAt > optionsAt, 'format select should sit inside Options');
-  assert.ok(folderAt > optionsAt, 'save folder should sit inside Options');
-  assert.ok(chooseAt > optionsAt, 'Choose tracks should sit inside Options');
-  assert.match(appSource, /ui\.composerOptions\.open = true/);
+  assert.equal(indexSource.indexOf('<details class="composer-options"'), -1);
+  assert.ok(formatAt > 0, 'format select should be in the composer');
+  assert.ok(folderAt > formatAt, 'save folder should follow the format');
+  assert.ok(chooseAt > folderAt, 'track selection should follow the folder');
+  assert.match(indexSource, /class="composer-settings"/);
+  assert.doesNotMatch(appSource, /ui\.composerOptions\.open = true/);
 });
 
 test('expiry labels use the job expiresAt and the retention window', () => {
@@ -157,7 +163,7 @@ test('runtime identity stays unknown until the server explicitly identifies itse
     false
   );
   assert.doesNotMatch(mode.footerCopy('unknown'), /nothing is uploaded/i);
-  assert.match(mode.footerCopy('unknown'), /checking this snagly server/i);
+  assert.match(mode.footerCopy('unknown'), /connecting/i);
   assert.doesNotMatch(mode.emptyCopy('unknown'), /folder location/i);
 });
 
@@ -188,7 +194,7 @@ test('probeSession treats an invalid session response as unknown', async () => {
     fetchImpl: async () => sessionResponse(200, { capabilities: { mode: 'mystery' } })
   });
   assert.equal(result.mode, 'unknown');
-  assert.match(result.error, /unexpected session response/i);
+  assert.match(result.error, /unexpected response/i);
 });
 
 test('probeSession times out a hanging request instead of defaulting to local', async () => {
@@ -227,14 +233,14 @@ test('probeSession detects explicit local and cloud runtimes', async () => {
 
 test('connection copy explains checking and disconnected states', () => {
   const mode = loadMode();
-  assert.match(mode.connectionMessage({ mode: 'unknown', connection: 'checking' }), /checking which/i);
+  assert.match(mode.connectionMessage({ mode: 'unknown', connection: 'checking' }), /connecting to snagly/i);
   assert.match(
     mode.connectionMessage({
       mode: 'unknown',
       connection: 'disconnected',
-      error: 'The server had a problem.'
+      error: 'Snagly had a problem.'
     }),
-    /server had a problem.*retrying/i
+    /snagly had a problem.*retrying/i
   );
   assert.equal(mode.connectionMessage({ mode: 'local' }), '');
   assert.equal(mode.connectionMessage({ mode: 'cloud' }), '');

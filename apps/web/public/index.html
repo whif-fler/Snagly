@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#F5F5F7" />
     <meta
       name="description"
-      content="Snagly turns YouTube playlists into tagged MP3 files or MP4 video up to 4K, right on your own computer."
+      content="Snagly turns YouTube playlists into tagged MP3 files or MP4 video up to 4K."
     />
     <!-- Both servers replace __SNAGLY_PUBLIC_ORIGIN__ with the deployment's public
        origin so social crawlers receive fully qualified preview URLs. -->
@@ -15,7 +15,7 @@
     <meta property="og:title" content="Snagly: playlists as MP3 or 4K" />
     <meta
       property="og:description"
-      content="Snagly turns YouTube playlists into tagged MP3 files or MP4 video up to 4K, right on your own computer."
+      content="Snagly turns YouTube playlists into tagged MP3 files or MP4 video up to 4K."
     />
     <meta property="og:url" content="__SNAGLY_PUBLIC_ORIGIN__/" />
     <meta property="og:image" content="__SNAGLY_PUBLIC_ORIGIN__/assets/social-preview.png" />
@@ -30,7 +30,7 @@
     <meta name="twitter:title" content="Snagly: playlists as MP3 or 4K" />
     <meta
       name="twitter:description"
-      content="Snagly turns YouTube playlists into tagged MP3 files or MP4 video up to 4K, right on your own computer."
+      content="Snagly turns YouTube playlists into tagged MP3 files or MP4 video up to 4K."
     />
     <meta name="twitter:image" content="__SNAGLY_PUBLIC_ORIGIN__/assets/social-preview.png" />
     <meta
@@ -109,10 +109,13 @@
 
     <main class="page" id="main">
       <section class="hero" aria-labelledby="heroTitle">
+        <div class="hero-signal" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
         <h1 id="heroTitle">Your music, collected.</h1>
         <p id="heroCopy">
-          Paste a YouTube playlist or a single video. Snagly downloads the audio or video, tags it, and files
-          it away. It can handle several tracks at once.
+          Paste a playlist or a video. Snagly fetches it, tags it, and has it ready to save. Several tracks can
+          run at once.
         </p>
       </section>
 
@@ -144,89 +147,74 @@
             </button>
           </div>
 
-          <details class="composer-options" id="composerOptions">
-            <summary class="composer-options-summary" id="composerOptionsSummary">
-              <span>Options</span>
-              <svg class="options-chevron" viewBox="0 0 12 12" aria-hidden="true">
-                <path
-                  d="M2.5 4.5 6 8l3.5-3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </summary>
-            <div class="composer-options-body">
-              <div class="quality-section" id="audioQualitySection">
-                <label class="section-label" for="formatSelect">Audio format</label>
-                <select id="formatSelect">
-                  <option value="mp3">MP3 320 kbps</option>
-                  <option value="mp3v0">MP3 V0 (VBR)</option>
-                  <option value="flac">FLAC (lossless)</option>
-                  <option value="opus">Opus</option>
-                  <option value="m4a">M4A / AAC</option>
-                  <option value="best">Best available (original)</option>
-                </select>
-                <span class="quality-hint" id="audioQualityHint">Quality follows the source</span>
-              </div>
-
-              <div class="quality-section" id="videoQualitySection" hidden>
-                <label class="section-label" for="videoFormatSelect">Video quality</label>
-                <select id="videoFormatSelect">
-                  <option value="2160p">4K MP4 (2160p)</option>
-                  <option value="1440p">1440p MP4</option>
-                  <option value="1080p" selected>1080p MP4</option>
-                  <option value="720p">720p MP4</option>
-                  <option value="480p">480p MP4</option>
-                  <option value="360p">360p MP4</option>
-                  <option value="best">Best quality</option>
-                </select>
-                <span class="quality-hint" id="videoQualityHint">Video + audio, source quality</span>
-              </div>
-
-              <div class="save-row" id="saveRow" data-kind="audio" hidden>
-                <label for="savePath">
-                  <span class="destination-icon" id="destinationIcon" aria-hidden="true">♪</span>
-                  <span id="destinationLabel">Music folder</span>
-                </label>
-                <div class="save-control">
-                  <input
-                    id="savePath"
-                    type="text"
-                    spellcheck="false"
-                    autocomplete="off"
-                    aria-describedby="destinationState"
-                  />
-                  <span class="save-state" id="destinationState" role="status"></span>
-                </div>
-                <button class="quiet-button folder-button" id="browseButton" type="button">Choose</button>
-              </div>
-
-              <div class="options-choose">
-                <button
-                  class="quiet-button disclosure-button"
-                  id="chooseButton"
-                  type="button"
-                  aria-expanded="false"
-                  aria-controls="selectionPanel"
-                >
-                  <svg class="disclosure-chevron" viewBox="0 0 12 12" aria-hidden="true">
-                    <path
-                      d="M2.5 4.5 6 8l3.5-3.5"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.6"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
-                  </svg>
-                  <span class="disclosure-label">Choose tracks</span>
-                </button>
-              </div>
+          <div class="composer-settings">
+            <div class="quality-section" id="audioQualitySection">
+              <label class="section-label" for="formatSelect">Audio format</label>
+              <select id="formatSelect">
+                <option value="mp3">MP3 320 kbps</option>
+                <option value="mp3v0">MP3 V0 (VBR)</option>
+                <option value="flac">FLAC (lossless)</option>
+                <option value="opus">Opus</option>
+                <option value="m4a">M4A / AAC</option>
+                <option value="best">Best available (original)</option>
+              </select>
+              <span class="quality-hint" id="audioQualityHint">Quality follows the source</span>
             </div>
-          </details>
+
+            <div class="quality-section" id="videoQualitySection" hidden>
+              <label class="section-label" for="videoFormatSelect">Video quality</label>
+              <select id="videoFormatSelect">
+                <option value="2160p">4K MP4 (2160p)</option>
+                <option value="1440p">1440p MP4</option>
+                <option value="1080p" selected>1080p MP4</option>
+                <option value="720p">720p MP4</option>
+                <option value="480p">480p MP4</option>
+                <option value="360p">360p MP4</option>
+                <option value="best">Best quality</option>
+              </select>
+              <span class="quality-hint" id="videoQualityHint">Video + audio, source quality</span>
+            </div>
+
+            <div class="save-row" id="saveRow" data-kind="audio" hidden>
+              <label for="savePath">
+                <span class="destination-icon" id="destinationIcon" aria-hidden="true">♪</span>
+                <span id="destinationLabel">Music folder</span>
+              </label>
+              <div class="save-control">
+                <input
+                  id="savePath"
+                  type="text"
+                  spellcheck="false"
+                  autocomplete="off"
+                  aria-describedby="destinationState"
+                />
+                <span class="save-state" id="destinationState" role="status"></span>
+              </div>
+              <button class="quiet-button folder-button" id="browseButton" type="button">Choose</button>
+            </div>
+
+            <div class="options-choose">
+              <button
+                class="quiet-button disclosure-button"
+                id="chooseButton"
+                type="button"
+                aria-expanded="false"
+                aria-controls="selectionPanel"
+              >
+                <svg class="disclosure-chevron" viewBox="0 0 12 12" aria-hidden="true">
+                  <path
+                    d="M2.5 4.5 6 8l3.5-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <span class="disclosure-label">Choose tracks</span>
+              </button>
+            </div>
+          </div>
 
           <div class="composer-footer">
             <div class="footer-left">
@@ -297,7 +285,7 @@
             </div>
           </div>
         </div>
-        <p class="composer-hint" id="composerHint">Checking this Snagly server…</p>
+        <p class="composer-hint" id="composerHint">Connecting…</p>
       </section>
 
       <section class="access-notice" id="accessNotice" hidden aria-labelledby="accessNoticeTitle">
@@ -331,45 +319,34 @@
               >
             </div>
             <div class="activity-track" id="activityTrack">Preparing</div>
-            <ol class="stage-rail" id="stageRail" aria-label="Download stages">
-              <li data-stage="queued">
-                <span class="stage-mark" aria-hidden="true"></span><span class="stage-label">Queued</span>
-              </li>
-              <li data-stage="fetching">
-                <span class="stage-mark" aria-hidden="true"></span
-                ><span class="stage-label">Fetching info</span>
-              </li>
-              <li data-stage="downloading">
-                <span class="stage-mark" aria-hidden="true"></span
-                ><span class="stage-label">Downloading</span>
-              </li>
-              <li data-stage="processing">
-                <span class="stage-mark" aria-hidden="true"></span
-                ><span class="stage-label">Converting &amp; tagging</span>
-              </li>
-              <li data-stage="ready">
-                <span class="stage-mark" aria-hidden="true"></span><span class="stage-label">Ready</span>
-              </li>
-            </ol>
-            <div
-              class="overall-bar"
-              id="overallBarTrack"
-              role="progressbar"
-              aria-label="Overall download progress"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow="0"
-            >
-              <span id="overallBar"></span>
-            </div>
-            <div class="activity-meta" id="activityMeta"></div>
-            <p class="activity-note" id="activityNote"></p>
-            <div class="active-tracks" id="activeTracks"></div>
           </div>
           <div class="activity-actions">
             <button class="quiet-button" id="pauseButton" type="button">Pause</button>
             <button class="quiet-button danger" id="cancelButton" type="button" hidden>Cancel all</button>
             <button class="quiet-button" id="activityLibraryButton" type="button" hidden>Open library</button>
+          </div>
+          <ol class="stage-rail" id="stageRail" aria-label="Download stages">
+            <li data-stage="queued">
+              <span class="stage-mark" aria-hidden="true"></span><span class="stage-label">Queued</span>
+            </li>
+            <li data-stage="fetching">
+              <span class="stage-mark" aria-hidden="true"></span><span class="stage-label">Fetching info</span>
+            </li>
+            <li data-stage="downloading">
+              <span class="stage-mark" aria-hidden="true"></span><span class="stage-label">Downloading</span>
+            </li>
+            <li data-stage="processing">
+              <span class="stage-mark" aria-hidden="true"></span
+              ><span class="stage-label">Converting &amp; tagging</span>
+            </li>
+            <li data-stage="ready">
+              <span class="stage-mark" aria-hidden="true"></span><span class="stage-label">Ready</span>
+            </li>
+          </ol>
+          <div class="activity-detail">
+            <div class="activity-meta" id="activityMeta"></div>
+            <p class="activity-note" id="activityNote"></p>
+            <div class="active-tracks" id="activeTracks"></div>
           </div>
         </div>
       </section>
@@ -480,7 +457,7 @@
       </section>
 
       <footer class="site-footer">
-        <span id="footerNote">Checking this Snagly server…</span>
+        <span id="footerNote">Connecting…</span>
         <div class="footer-links">
           <button class="text-button" id="footerSettingsButton" type="button">Settings</button>
           <a href="/privacy" target="_blank" rel="noopener">Privacy &amp; data</a>
@@ -726,9 +703,9 @@
                 </div>
                 <div class="settings-row" id="retentionRow">
                   <div class="settings-row-copy">
-                    <span class="settings-label">Server copies</span>
+                    <span class="settings-label">Availability</span>
                     <span class="settings-help" id="settingsRetention"
-                      >Files stay on the server for a limited time, then expire.</span
+                      >Downloads stay ready for a limited time, then expire.</span
                     >
                   </div>
                   <span class="settings-value" id="settingsRetentionValue">—</span>
@@ -780,17 +757,15 @@
                   <div class="settings-row-copy">
                     <span class="settings-label">Current access</span>
                     <span class="settings-help" id="youtubeHelp"
-                      >Requests run from this server. Your browser never shares a Google account or cookies.
-                      The operator may configure a server-side cookies.txt.</span
+                      >Snagly fetches videos for you. Your browser never shares your Google account or
+                      cookies.</span
                     >
                   </div>
-                  <span class="status-badge" id="youtubeStatus">Server requests</span>
+                  <span class="status-badge" id="youtubeStatus">Automatic</span>
                 </div>
                 <p class="settings-note" id="youtubeNote">
-                  Snagly never asks for your Google password or OAuth access. Local mode never uses YouTube
-                  cookies. A cloud operator may configure a server-side cookies.txt to reduce bot checks; your
-                  browser’s cookies are never used. Age-restricted, private or bot-checked videos may still
-                  fail.
+                  Snagly never asks for your Google password or OAuth access. Your browser’s cookies are never
+                  used. Private, age-restricted, or bot-checked videos may still be unavailable.
                 </p>
               </div>
               <div class="settings-section" id="connectionsToolsSection">
@@ -822,7 +797,7 @@
                   <span>Account</span><span>Anonymous session</span>
                 </div>
                 <div class="settings-kv" id="sessionRetentionRow" hidden>
-                  <span>Server copies</span><span id="sessionRetention">—</span>
+                  <span>Availability</span><span id="sessionRetention">—</span>
                 </div>
                 <div class="settings-kv">
                   <span>Downloads run</span><span id="sessionWhere">On this computer</span>
@@ -844,7 +819,7 @@
                   <span>Processing</span><span id="privacyMode">On this computer</span>
                 </div>
                 <div class="settings-kv" id="privacyRetentionRow" hidden>
-                  <span>Server copies</span><span id="privacyRetention">—</span>
+                  <span>Availability</span><span id="privacyRetention">—</span>
                 </div>
                 <div class="settings-kv">
                   <span>Browser YouTube sign-in</span><span id="privacyCookies">Not in this browser</span>
