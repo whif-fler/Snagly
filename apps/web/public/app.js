@@ -44,6 +44,7 @@ const ui = {
   activityMeta: $('activityMeta'),
   activityNote: $('activityNote'),
   activityLibrary: $('activityLibraryButton'),
+  overallBarTrack: $('overallBarTrack'),
   pause: $('pauseButton'),
   wave: $('wave'),
   filmstrip: $('filmstrip'),
@@ -55,10 +56,12 @@ const ui = {
   theme: $('themeButton'),
   hint: $('composerHint'),
   publicVideosNote: $('publicVideosNote'),
+  composerOptions: $('composerOptions'),
   choose: $('chooseButton'),
   selectionPanel: $('selectionPanel'),
   selectionSources: $('selectionSources'),
   selectionSummary: $('selectionSummary'),
+  overallBar: $('overallBar'),
   activityPercent: $('activityPercent'),
   activeTracks: $('activeTracks'),
   librarySearch: $('librarySearch'),
@@ -268,7 +271,7 @@ async function chooseLocationForJob(job) {
     return;
   }
   if (jobExpired(job)) {
-    toast('This download has expired. Start it again to make a new copy.', 'error');
+    toast('That server copy has expired. Download it again to make a new copy.', 'error');
     return;
   }
   if (!job.tracks?.some((t) => t.status === 'done')) {
@@ -525,7 +528,7 @@ async function saveTrack(job, track, { force = false, batch = false, interactive
   let target = targetForJob(job);
   if (jobExpired(job)) {
     if (!batch) {
-      toast('This download has expired. Start it again to make a new copy.', 'error');
+      toast('That server copy has expired. Download it again to make a new copy.', 'error');
     }
     return false;
   }
@@ -570,7 +573,7 @@ async function saveTrack(job, track, { force = false, batch = false, interactive
         throw Object.assign(
           new Error(
             res.status === 404 || res.status === 410
-              ? 'This download expired.'
+              ? 'The server copy expired.'
               : `Download failed (${res.status}).`
           ),
           { status: res.status }
@@ -632,7 +635,7 @@ async function saveTrack(job, track, { force = false, batch = false, interactive
 async function saveJob(job, { force = false, interactive = false } = {}) {
   if (!job) return;
   if (jobExpired(job)) {
-    toast('This download has expired. Start it again to make a new copy.', 'error');
+    toast('That server copy has expired. Download it again to make a new copy.', 'error');
     return;
   }
   const done = job.tracks.filter((t) => t.status === 'done');
@@ -683,7 +686,7 @@ async function saveJob(job, { force = false, interactive = false } = {}) {
 function downloadOrSaveJob(job, { force = false } = {}) {
   if (!job) return;
   if (jobExpired(job)) {
-    toast('This download has expired. Start it again to make a new copy.', 'error');
+    toast('That server copy has expired. Download it again to make a new copy.', 'error');
     return;
   }
   if (supportsDirectoryPicker) return saveJob(job, { force, interactive: true });
@@ -735,7 +738,7 @@ async function renewExpiredJob(job) {
 async function downloadOrSaveTrack(job, track) {
   if (!job || !track) return;
   if (jobExpired(job)) {
-    toast('This download has expired. Start it again to make a new copy.', 'error');
+    toast('That server copy has expired. Download it again to make a new copy.', 'error');
     return;
   }
   if (supportsDirectoryPicker) {
@@ -812,9 +815,11 @@ function renderCloudSave() {
   if (ui.connectionsTab) ui.connectionsTab.hidden = true;
   if (ui.heroCopy)
     ui.heroCopy.textContent =
-      'Paste a playlist or a video. Snagly fetches it, tags it, and has it ready to save. Several tracks can run at once.';
+      'Paste a playlist or a video. This server downloads it, tags it, and gets it ready to save to your device.';
   if (ui.footerNote) ui.footerNote.textContent = SnaglyMode.footerCopy('cloud', hours);
-  ui.hint.textContent = 'Only download media you have the rights to.';
+  ui.hint.textContent = `Files are processed on our server and deleted after ${SnaglyMode.hoursLabel(
+    hours
+  )}. Save them before they expire. Only download media you have rights to.`;
   ui.hint.classList.remove('is-warning');
   ui.savePath.readOnly = true;
   ui.savePath.placeholder = 'Choose a folder';
@@ -840,8 +845,8 @@ function destinationState(kind) {
       value: target.name || '',
       text:
         pendingText ||
-        `Finished ${kind === 'video' ? 'videos' : 'tracks'} stay here until you choose a folder.`,
-      kind: pending ? 'is-ok' : ''
+        `Finished ${kind === 'video' ? 'videos' : 'tracks'} stay on the server until you choose a folder.`,
+      kind: pending ? 'is-warning' : ''
     };
   }
   if (target.needsPermission) {
@@ -941,7 +946,7 @@ function renderAccessNotice() {
     return;
   }
   ui.accessNoticeText.textContent =
-    'YouTube blocked this request. Private, age-restricted, members-only, or bot-checked videos may not be available. Try another public link.';
+    'YouTube blocked this request. Age-restricted, private, members-only or bot-checked videos may need a server-side cookie file configured by the operator. Try another public link.';
   ui.accessNotice.hidden = false;
 }
 
@@ -977,9 +982,11 @@ function renderSettings() {
     if (ui.connectionButton) ui.connectionButton.hidden = true;
     if (ui.connectionsTab) ui.connectionsTab.hidden = true;
     if (ui.footerNote) {
-      ui.footerNote.textContent = checking ? 'Connecting…' : 'Snagly is not connected. Retrying…';
+      ui.footerNote.textContent = checking
+        ? 'Checking this Snagly server…'
+        : 'Snagly is not connected. Retrying…';
     }
-    ui.hint.textContent = checking ? 'Connecting…' : SnaglyMode.connectionMessage(cloud);
+    ui.hint.textContent = checking ? 'Waiting for this Snagly server.' : SnaglyMode.connectionMessage(cloud);
     ui.hint.classList.remove('is-warning');
   }
   renderConnection();
@@ -998,15 +1005,15 @@ function renderSettingsDialog() {
   if (nav) nav.classList.toggle('is-cloud', !showConnections);
   if (!showConnections && activeSettingsTab === 'connections') setSettingsTab('general');
   ui.settingsMode.textContent = isCloud
-    ? 'Online · no account'
+    ? 'Cloud server · anonymous session'
     : isLocal
       ? 'Local app · this computer'
       : 'Checking connection…';
   ui.settingsFootNote.textContent = isCloud
-    ? `Downloads are deleted after ${hoursText}.`
+    ? `Server copies expire after ${hoursText}.`
     : isLocal
       ? 'Local files stay on this computer.'
-      : 'Connecting…';
+      : 'Waiting for this Snagly server.';
   ui.cloudStorageSection.hidden = !isCloud;
   ui.localStorageSection.hidden = !isLocal;
   ui.retentionRow.hidden = !isCloud;
@@ -1018,31 +1025,31 @@ function renderSettingsDialog() {
   }
   ui.privacyRetentionRow.hidden = !isCloud;
   ui.privacyRetention.textContent = `Deleted after ${hoursText}`;
-  ui.privacyMode.textContent = isCloud ? 'Online' : isLocal ? 'On this computer' : 'Not connected';
+  ui.privacyMode.textContent = isCloud ? 'On this server' : isLocal ? 'On this computer' : 'Not connected';
   ui.privacyCookies.textContent = 'Not in this browser';
   ui.sessionMode.textContent = isCloud
-    ? 'Online · no account'
+    ? 'Cloud · anonymous session'
     : isLocal
       ? 'Local app'
       : 'Checking connection…';
   ui.sessionUserRow.hidden = !isCloud;
   ui.sessionRetentionRow.hidden = !isCloud;
   ui.sessionRetention.textContent = hoursText;
-  ui.sessionWhere.textContent = isCloud ? 'Online' : isLocal ? 'On this computer' : '';
+  ui.sessionWhere.textContent = isCloud ? 'On the server' : isLocal ? 'On this computer' : '';
   ui.connectionsToolsSection.hidden = !isLocal;
   ui.deleteAllButton.hidden = !isLocal;
   ui.duplicatePolicy.value = duplicatePolicy;
   ui.duplicatePolicy._syncMenu?.();
 
-  ui.youtubeStatus.textContent = isCloud ? 'Automatic' : isLocal ? 'Guest' : 'Checking';
+  ui.youtubeStatus.textContent = isCloud ? 'Server requests' : isLocal ? 'Guest' : 'Checking';
   ui.youtubeStatus.className = 'status-badge guest';
   ui.youtubeHelp.textContent = isCloud
-    ? 'Snagly fetches videos for you. Your browser never shares your Google account or cookies.'
+    ? 'Requests run from this server. Your browser never shares a Google account or cookies. The operator may configure a server-side cookies.txt.'
     : isLocal
       ? 'Guest access uses this computer’s own requests. No Google account is connected.'
-      : 'Connecting…';
+      : 'Waiting for this Snagly server.';
   ui.youtubeNote.textContent =
-    'Snagly never asks for your Google password or OAuth access. Your browser’s cookies are never used. Private, age-restricted, or bot-checked videos may still be unavailable.';
+    'Snagly never asks for your Google password or OAuth access. Local mode never uses YouTube cookies. A cloud operator may configure a server-side cookies.txt to reduce bot checks; your browser’s cookies are never used. Age-restricted, private or bot-checked videos may still fail.';
 
   for (const button of document.querySelectorAll('[data-format-choice]')) {
     button.setAttribute(
@@ -1143,7 +1150,7 @@ function activityNoteFor(track) {
   if (!track) return 'Queued. The next track starts automatically.';
   if (track.phase === 'processing') return 'Finishing tags and cover art. Almost ready.';
   if (track.phase === 'preparing') return 'Checking the link and collecting track details.';
-  return 'You can leave this tab open. The download keeps going.';
+  return 'You can leave this tab open. The server keeps working.';
 }
 
 function fillWave(filled) {
@@ -1170,13 +1177,15 @@ function renderActivityComplete(snapshot) {
     : `${snapshot.total} ${snapshot.total === 1 ? 'track is' : 'tracks are'} ready in your library.`;
   ui.activityPercent.textContent = `${percent}%`;
   ui.activityTotal.textContent = `(${finished} of ${snapshot.total})`;
+  ui.overallBar.style.width = `${percent}%`;
+  ui.overallBarTrack.setAttribute('aria-valuenow', String(percent));
   renderStages('ready');
   ui.activityMeta.innerHTML = hasIssues
     ? `<span class="warn">${issues} ${issues === 1 ? 'track needs' : 'tracks need'} attention</span>`
     : 'Finished just now';
   ui.activityNote.textContent = hasIssues
     ? 'Open the library to retry or see what happened.'
-    : 'Open the library to save them to this device.';
+    : 'Files stay on the server until you save them to this device.';
   ui.activeTracks.innerHTML = '';
   fillWave(100);
   ui.pause.hidden = true;
@@ -1238,6 +1247,8 @@ function renderActivity() {
   const overall = total ? Math.min(100, Math.round((partial / total) * 100)) : 0;
   ui.activityPercent.textContent = `${overall}%`;
   ui.activityTotal.textContent = `(${done} of ${total})`;
+  ui.overallBar.style.width = `${overall}%`;
+  ui.overallBarTrack.setAttribute('aria-valuenow', String(overall));
 
   let stage = 'queued';
   if (done === total && total > 0) stage = 'ready';
@@ -1268,6 +1279,7 @@ function renderActivity() {
       return `<div class="active-row">
       <span class="active-name">#${escapeHtml(String(t.index).padStart(2, '0'))} ${escapeHtml(t.title)}</span>
       <span class="active-stats">${escapeHtml(phaseLabel(t))}${stats ? `, ${escapeHtml(stats)}` : ''}</span>
+      <span class="active-bar"><span style="width:${t.progress || 0}%"></span></span>
     </div>`;
     })
     .join('');
@@ -1402,30 +1414,11 @@ function renderLibrary() {
             <span class="tile-folder" hidden></span>
           </div>
           <div class="tile-actions">
-            <button type="button" class="tile-primary" data-action="open">Open folder</button>
-            <details class="tile-more">
-              <summary class="tile-more-button" aria-label="More actions" title="More actions">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <circle cx="5" cy="12" r="1.7"></circle>
-                  <circle cx="12" cy="12" r="1.7"></circle>
-                  <circle cx="19" cy="12" r="1.7"></circle>
-                </svg>
-              </summary>
-              <div class="tile-more-menu" role="menu">
-                <button type="button" role="menuitem" data-action="location" hidden>Save location</button>
-                <button type="button" role="menuitem" data-action="zip" hidden>Download ZIP</button>
-                <button type="button" role="menuitem" data-action="retry" hidden>Retry failed</button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  data-action="remove"
-                  class="tile-remove"
-                  title="Remove from library"
-                >
-                  Remove from library
-                </button>
-              </div>
-            </details>
+            <button type="button" data-action="open">Open folder</button>
+            <button type="button" data-action="location" hidden>Save location</button>
+            <button type="button" data-action="zip" hidden>Download ZIP</button>
+            <button type="button" data-action="retry" hidden>Retry failed</button>
+            <button type="button" data-action="remove" class="tile-remove" title="Remove from library">Remove</button>
           </div>
         </div>`;
       ui.filmstrip.insertBefore(tile, ui.emptyState);
@@ -1459,7 +1452,10 @@ function renderLibrary() {
             SnaglyMode.retentionHours(cloud)
           )}. Save the files you want to keep.`
         ],
-        server: ['Nothing ready to save', 'Start a download, then save the finished tracks to this device.'],
+        server: [
+          'Nothing ready to save',
+          'Start a download, then save the finished tracks before the server copy expires.'
+        ],
         running: ['Nothing is downloading', 'Queued and active downloads appear here as they run.'],
         failed: ['No failed downloads', 'Failed tracks appear here with a retry action.'],
         cancelled: ['No cancelled downloads', 'Cancelled jobs appear here if you need to retry them.']
@@ -1559,7 +1555,7 @@ function renderLibrary() {
         openButton.textContent = 'Download ZIP';
         openButton.disabled = !jobDownloadUrl(job);
       }
-      zipButton.hidden = job.trackCount <= 1 || !supportsDirectoryPicker || !job.archiveUrl || expired;
+      zipButton.hidden = !supportsDirectoryPicker || !job.archiveUrl || expired;
       zipButton.disabled = !job.archiveUrl || expired;
     } else if (cloud.mode === 'local') {
       openButton.textContent = 'Open folder';
@@ -1569,13 +1565,6 @@ function renderLibrary() {
       openButton.textContent = 'Waiting for connection';
       openButton.disabled = true;
       zipButton.hidden = true;
-    }
-
-    // Keep the overflow menu out of the way when it has nothing to offer.
-    const more = tile.querySelector('.tile-more');
-    if (more) {
-      more.hidden = locationButton.hidden && zipButton.hidden && retryButton.hidden && removeButton.hidden;
-      if (more.hidden) more.open = false;
     }
   }
   syncSelectionBar();
@@ -1871,7 +1860,7 @@ for (const kind of ['audio', 'video']) {
     const label = folderLabel(kind).toLowerCase();
     const confirmed = await askConfirm({
       title: `Forget the ${label} folder?`,
-      message: `Snagly will stop saving ${label} there. Files already saved to your device are not affected. Finished tracks stay here until you choose a folder again.`,
+      message: `Snagly will stop saving ${label} there. Files already saved to your device are not affected. Finished tracks stay on the server until you choose a folder again.`,
       confirmLabel: 'Forget folder',
       cancelLabel: 'Keep',
       danger: true
@@ -2573,8 +2562,9 @@ async function startDownload() {
       clearTimeout(previewDebounce);
       previewDebounce = null;
       ui.urls.value = '';
-      // The activity card is revealed below, so a second "Downloading…" toast
-      // would only repeat it.
+      toast(
+        `Added ${result.created.length} download${result.created.length === 1 ? '' : 's'}. ${isVideo ? 'Downloading video' : 'Downloading audio'} now.`
+      );
     }
     for (const err of result.errors || []) {
       toast(`Could not read that link: ${err.error}`, 'error');
@@ -2631,6 +2621,9 @@ ui.urls.addEventListener('keydown', (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') startDownload();
 });
 let previewDebounce = null;
+// Options start collapsed so the first screen stays simple. Open them once,
+// the first time a complete link is pasted, then leave the choice to the user.
+let optionsAutoOpened = false;
 // Avoid firing yt-dlp for half-typed links. Only a complete video, playlist,
 // or shorts URL is worth a round trip.
 function hasCompleteYouTubeLink(text) {
@@ -2660,6 +2653,11 @@ ui.urls.addEventListener('input', () => {
     return;
   }
   if (!hasCompleteYouTubeLink(ui.urls.value)) return;
+  // The detailed options are only useful once there is a real link to work on.
+  if (!optionsAutoOpened && ui.composerOptions) {
+    ui.composerOptions.open = true;
+    optionsAutoOpened = true;
+  }
   previewDebounce = setTimeout(() => {
     previewDebounce = null;
     // The field can be cleared by a successful download before this fires.
@@ -2858,8 +2856,6 @@ ui.filmstrip.addEventListener('click', async (event) => {
   const id = button.closest('.tile')?.dataset.job;
   const job = jobs.find((j) => j.id === id);
   if (!job) return;
-  const openMenu = button.closest('.tile-more');
-  if (openMenu) openMenu.open = false;
   if (selectionMode) {
     toggleJobSelection(id);
     return;
@@ -2874,7 +2870,7 @@ ui.filmstrip.addEventListener('click', async (event) => {
   }
   if (button.dataset.action === 'zip') {
     if (jobExpired(job)) {
-      toast('This download has expired. Start it again to make a new copy.', 'error');
+      toast('That server copy has expired. Download it again to make a new copy.', 'error');
     } else if (job.archiveUrl) {
       triggerDownload(job.archiveUrl);
     } else {
@@ -2898,7 +2894,7 @@ ui.filmstrip.addEventListener('click', async (event) => {
         toast(err.message, 'error');
       }
     } else {
-      toast('Still connecting. Try again in a moment.', 'error');
+      toast('Waiting for the Snagly server connection.', 'error');
     }
   }
   if (button.dataset.action === 'retry') {
@@ -2916,32 +2912,11 @@ ui.filmstrip.addEventListener('click', (event) => {
   const tile = event.target.closest('.tile');
   if (!tile) return;
   if (event.target.closest('button[data-action]')) return;
-  // The tile's action row owns its own clicks, including the overflow menu.
-  if (event.target.closest('.tile-actions')) return;
   if (selectionMode) {
     toggleJobSelection(tile.dataset.job);
     return;
   }
   openTrackModal(tile.dataset.job);
-});
-
-// A tile menu closed by tapping anywhere outside it.
-document.addEventListener(
-  'pointerdown',
-  (event) => {
-    for (const more of document.querySelectorAll('.tile-more[open]')) {
-      if (!more.contains(event.target)) more.open = false;
-    }
-  },
-  true
-);
-
-document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape') return;
-  const open = document.querySelector('.tile-more[open]');
-  if (!open) return;
-  open.open = false;
-  open.querySelector('summary')?.focus();
 });
 
 // Modal
@@ -2964,7 +2939,7 @@ ui.modalOpenFolder.addEventListener('click', async () => {
     return;
   }
   if (cloud.mode !== 'local') {
-    toast('Still connecting. Try again in a moment.', 'error');
+    toast('Waiting for the Snagly server connection.', 'error');
     return;
   }
   try {
@@ -2978,7 +2953,7 @@ ui.modalZip.addEventListener('click', () => {
   const job = jobs.find((j) => j.id === openModalJobId);
   if (!job) return;
   if (jobExpired(job)) {
-    toast('This download has expired. Start it again to make a new copy.', 'error');
+    toast('That server copy has expired. Download it again to make a new copy.', 'error');
     return;
   }
   if (!job.archiveUrl) {
@@ -3046,7 +3021,7 @@ async function removeOneJob(job, { withFiles = false } = {}) {
     message: withFiles
       ? `This permanently deletes ${fileCount} downloaded file${fileCount === 1 ? '' : 's'} from “${job.title}” and removes the library entry. Other files in the folder are not touched.`
       : isCloud
-        ? 'This removes the download and its files. Files you already saved to this device stay where they are.'
+        ? 'This removes the download and its server copy. Files you already saved to this device stay where they are.'
         : 'This removes the library entry. Downloaded files stay on this computer.',
     confirmLabel: withFiles ? 'Delete files' : 'Remove',
     cancelLabel: 'Keep',
@@ -3109,7 +3084,7 @@ async function removeSelectedJobs(withFiles) {
     message: withFiles
       ? `This permanently deletes ${fileCount} downloaded file${fileCount === 1 ? '' : 's'} from ${count === 1 ? 'this download' : 'these downloads'} and removes ${count === 1 ? 'it' : 'them'} from the library. Other files in your folders are not touched.${keepNote}`
       : isCloud
-        ? `This removes ${count === 1 ? 'this download and its files' : 'these downloads and their files'}. Files you already saved to this device stay where they are.${keepNote}`
+        ? `This removes ${count === 1 ? 'this download' : 'these downloads'} and ${count === 1 ? 'its server copy' : 'their server copies'}. Files you already saved to this device stay where they are.${keepNote}`
         : `This removes ${count === 1 ? 'this download' : 'these downloads'} from the library. Downloaded files stay on this computer.${keepNote}`,
     confirmLabel: withFiles ? 'Delete files' : 'Remove',
     cancelLabel: 'Keep',
@@ -3172,7 +3147,7 @@ ui.clearLibraryButton.addEventListener('click', async () => {
   const confirmed = await askConfirm({
     title: 'Clear library?',
     message: isCloud
-      ? `This removes ${jobs.length === 1 ? 'your only download' : `all ${jobs.length} downloads`} and their files. Files you already saved to this device stay where they are.`
+      ? `This removes ${jobs.length === 1 ? 'your only download' : `all ${jobs.length} downloads`} and ${jobs.length === 1 ? 'its server copy' : 'their server copies'}. Files you already saved to this device stay where they are.`
       : `This removes ${jobs.length === 1 ? 'your only download' : `all ${jobs.length} downloads`} from the library. Downloaded files stay on this computer.`,
     confirmLabel: 'Clear library',
     cancelLabel: 'Keep',

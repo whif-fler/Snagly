@@ -51,12 +51,6 @@ All notable changes to Snagly are documented here. The format follows
 
 ### Changed
 
-- The first screen now leads with one focused composition: a 720px column, a
-  live waveform mark, and dependency-free download settings that are always
-  visible instead of hidden behind an "Options" disclosure. Format and
-  destination are shown together, the duplicate progress bar is gone, and
-  retention is stated once. Library tiles lead with one primary action and move
-  the rest into a quiet overflow menu, and touch targets reach 44px on mobile.
 - Download activity now reads as a calm five-stage rail with numbered and checked
   markers, one reassuring status line, and a short "Ready" result that offers an
   Open library action before it clears.

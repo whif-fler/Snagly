@@ -232,61 +232,15 @@ button {
 }
 
 .hero {
+  padding: 84px 0 38px;
   max-width: 720px;
-  margin: 0 auto;
-  padding: 64px 0 34px;
-}
-
-/* The waveform is the one motif that belongs to Snagly, so it appears before
-   the headline and again while a download runs. */
-.hero-signal {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 26px;
-  margin-bottom: 20px;
-}
-.hero-signal i {
-  display: block;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--signal);
-  opacity: 0.85;
-}
-.hero-signal i:nth-child(1),
-.hero-signal i:nth-child(14) {
-  height: 30%;
-}
-.hero-signal i:nth-child(2),
-.hero-signal i:nth-child(13) {
-  height: 52%;
-}
-.hero-signal i:nth-child(3),
-.hero-signal i:nth-child(12) {
-  height: 76%;
-}
-.hero-signal i:nth-child(4),
-.hero-signal i:nth-child(11) {
-  height: 44%;
-}
-.hero-signal i:nth-child(5),
-.hero-signal i:nth-child(10) {
-  height: 88%;
-}
-.hero-signal i:nth-child(6),
-.hero-signal i:nth-child(9) {
-  height: 62%;
-}
-.hero-signal i:nth-child(7),
-.hero-signal i:nth-child(8) {
-  height: 100%;
 }
 
 .hero h1 {
   margin: 0;
-  font-size: clamp(34px, 4.6vw, 48px);
-  line-height: 1.08;
-  letter-spacing: -0.04em;
+  font-size: clamp(38px, 5.2vw, 56px);
+  line-height: 1.06;
+  letter-spacing: -0.045em;
   font-weight: 600;
   text-wrap: balance;
 }
@@ -299,19 +253,11 @@ button {
   color: var(--muted);
 }
 
-.composer,
-.activity,
-.access-notice {
-  max-width: 720px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
 .composer-card {
   background: var(--surface);
   border: 1px solid var(--hairline);
-  border-radius: 16px;
-  padding: 22px 24px 18px;
+  border-radius: 18px;
+  padding: 24px 26px 20px;
   box-shadow: var(--shadow);
   transition:
     border-color 0.2s ease,
@@ -332,7 +278,7 @@ button {
 }
 .field-label span {
   font-weight: 400;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--faint);
 }
 
@@ -344,11 +290,11 @@ button {
   margin: 10px 0 0;
   padding: 12px 14px;
   border: 1px solid var(--hairline-soft);
-  border-radius: 10px;
+  border-radius: 12px;
   outline: 0;
   resize: vertical;
   background: var(--paper);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.65;
   letter-spacing: -0.005em;
   transition:
@@ -381,11 +327,11 @@ button {
 }
 .mode-quick .mode-btn {
   flex: none;
-  min-width: 96px;
-  height: 36px;
-  padding: 0 18px;
+  min-width: 92px;
+  height: 30px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 7px;
   background: transparent;
   color: var(--muted);
   font-size: 13px;
@@ -408,12 +354,47 @@ button {
 .composer-note {
   margin: 10px 0 0;
   color: var(--faint);
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 12px;
+  line-height: 1.45;
 }
 
-.composer-settings {
-  margin-top: 16px;
+.composer-options {
+  margin-top: 14px;
+}
+.composer-options-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 2px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.composer-options-summary::-webkit-details-marker {
+  display: none;
+}
+.composer-options-summary:hover {
+  color: var(--ink);
+}
+.composer-options-summary:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+.options-chevron {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  transition: transform 0.18s ease;
+}
+.composer-options[open] .options-chevron {
+  transform: rotate(180deg);
+}
+.composer-options-body {
+  margin-top: 4px;
 }
 .options-choose {
   margin-top: 14px;
@@ -451,7 +432,7 @@ button {
   grid-column: 2;
   justify-self: end;
   margin-top: -2px;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--faint);
 }
 
@@ -469,12 +450,12 @@ button {
 .save-row input {
   flex: 1;
   min-width: 0;
-  height: 40px;
-  padding: 0 12px;
+  height: 34px;
+  padding: 0 11px;
   border: 1px solid var(--hairline);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--paper);
-  font-size: 14px;
+  font-size: 13px;
   outline: 0;
 }
 .save-row input:hover {
@@ -485,7 +466,7 @@ button {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 20%, transparent);
 }
 .save-row .quiet-button {
-  height: 40px;
+  height: 34px;
 }
 
 .composer-footer {
@@ -585,7 +566,7 @@ button {
 
 .composer-hint {
   margin: 12px 0 0 4px;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--faint);
 }
 
@@ -597,27 +578,14 @@ button {
 }
 
 .activity-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  gap: 12px 22px;
+  gap: 22px;
   padding: 18px 22px;
   background: var(--surface);
   border: 1px solid var(--hairline);
   border-radius: 16px;
   box-shadow: var(--shadow);
-}
-.activity-copy {
-  grid-column: 2;
-}
-.activity-actions {
-  grid-column: 3;
-}
-.stage-rail {
-  grid-column: 1 / -1;
-}
-.activity-detail {
-  grid-column: 1 / -1;
 }
 
 .wave {
@@ -642,6 +610,7 @@ button {
 }
 
 .activity-copy {
+  flex: 1;
   min-width: 0;
 }
 .activity-heading {
@@ -668,7 +637,7 @@ button {
 }
 .activity-track {
   margin-top: 3px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -676,7 +645,7 @@ button {
 }
 .activity-meta {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
@@ -827,12 +796,12 @@ button {
   margin-left: auto;
 }
 .library-selection-actions .text-button {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--muted);
 }
 .library-selection-actions .quiet-button {
-  height: 36px;
-  padding: 0 12px;
+  height: 30px;
+  padding: 0 11px;
 }
 .library-selection-actions button[disabled] {
   opacity: 0.45;
@@ -871,12 +840,12 @@ button {
 }
 .search-control input[type='search'] {
   width: 100%;
-  height: 38px;
-  padding: 0 12px 0 34px;
+  height: 34px;
+  padding: 0 12px 0 33px;
   border: 1px solid var(--hairline);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--surface);
-  font-size: 14px;
+  font-size: 13px;
   outline: 0;
 }
 .search-control input[type='search']:hover {
@@ -905,13 +874,13 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  height: 38px;
-  padding: 0 11px 0 12px;
+  height: 34px;
+  padding: 0 10px 0 11px;
   border: 1px solid var(--hairline);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 14px;
+  font-size: 13px;
   text-align: left;
   transition:
     border-color 0.15s ease,
@@ -1355,7 +1324,7 @@ button {
   border: 0;
   background: transparent;
   text-align: left;
-  border-radius: 12px;
+  border-radius: 16px;
 }
 .tile-open:focus-visible {
   outline-offset: 5px;
@@ -1372,7 +1341,7 @@ button {
   display: block;
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
   background: var(--hairline-soft);
   box-shadow: var(--shadow);
@@ -1416,7 +1385,7 @@ button {
   -webkit-box-orient: vertical;
   overflow: hidden;
   min-height: 2.7em;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.015em;
   line-height: 1.35;
@@ -1425,7 +1394,7 @@ button {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
@@ -1433,7 +1402,7 @@ button {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: 11.5px;
   line-height: 1.35;
   color: var(--faint);
 }
@@ -1455,94 +1424,23 @@ button {
 }
 
 .tile-actions {
-  position: relative;
   display: flex;
-  align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 .tile-actions button {
-  min-height: 36px;
+  min-height: 24px;
   border: 0;
   background: transparent;
   padding: 0;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--signal);
   font-weight: 500;
-}
-.tile-actions button.tile-primary {
-  padding: 0 12px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--signal) 10%, transparent);
-  color: var(--signal-strong);
-  font-weight: 600;
-}
-.tile-actions button.tile-primary:hover {
-  background: color-mix(in srgb, var(--signal) 16%, transparent);
-}
-.tile-actions button.tile-primary[disabled] {
-  background: var(--paper);
-  color: var(--faint);
 }
 .tile-actions button.tile-remove {
   color: var(--danger);
 }
-
-/* Secondary tile actions live behind one quiet menu instead of four links. */
-.tile-more {
-  position: relative;
-  margin-left: auto;
-}
-.tile-more-button {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--hairline);
-  border-radius: 10px;
-  color: var(--muted);
-  cursor: pointer;
-  list-style: none;
-}
-.tile-more-button::-webkit-details-marker {
-  display: none;
-}
-.tile-more-button svg {
-  width: 18px;
-  height: 18px;
-}
-.tile-more-button:hover {
-  border-color: var(--muted);
-  color: var(--ink);
-}
-.tile-more[open] .tile-more-button {
-  border-color: var(--signal);
-  color: var(--signal);
-}
-.tile-more-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  min-width: 190px;
-  padding: 6px;
-  border: 1px solid var(--hairline);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: var(--shadow-lift);
-}
-.tile-more-menu button {
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 8px;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 500;
-  text-align: left;
-}
-.tile-more-menu button:hover {
-  background: var(--paper);
+.tile-actions button:hover {
+  text-decoration: underline;
 }
 
 /* Selection mode */
@@ -1594,9 +1492,8 @@ button {
 
 .toast-region {
   position: fixed;
-  top: 72px;
   right: 24px;
-  bottom: auto;
+  bottom: 24px;
   z-index: 30;
   display: flex;
   flex-direction: column;
@@ -1888,6 +1785,22 @@ button {
   border-top: 1px solid var(--hairline-soft);
 }
 
+.overall-bar {
+  height: 7px;
+  border-radius: 4px;
+  background: var(--hairline-soft);
+  overflow: hidden;
+  margin-top: 10px;
+}
+.overall-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 3px;
+  background: var(--signal);
+  transition: width 0.25s ease;
+}
+
 .active-tracks {
   margin-top: 12px;
   display: grid;
@@ -1910,6 +1823,21 @@ button {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.active-bar {
+  grid-column: 1 / -1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--hairline-soft);
+  overflow: hidden;
+}
+.active-bar span {
+  display: block;
+  height: 100%;
+  background: var(--signal);
+  border-radius: 2px;
+  transition: width 0.2s linear;
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -2104,7 +2032,7 @@ button {
   padding-top: 18px;
   border-top: 1px solid var(--hairline-soft);
   color: var(--faint);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .site-footer a,
@@ -2441,8 +2369,8 @@ button {
 }
 .save-state {
   min-height: 16px;
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 11.5px;
+  line-height: 1.4;
   color: var(--faint);
   overflow-wrap: anywhere;
 }
@@ -2569,6 +2497,9 @@ button {
 .activity.is-complete .activity-count #activityPercent {
   color: var(--success);
 }
+.activity.is-complete .overall-bar span {
+  background: var(--success);
+}
 .activity.is-complete .wave i.filled {
   background: var(--success);
 }
@@ -2581,6 +2512,9 @@ button {
 }
 .activity.has-issues .activity-count #activityPercent {
   color: var(--warning);
+}
+.activity.has-issues .overall-bar span {
+  background: var(--warning);
 }
 .activity.has-issues .wave i.filled {
   background: var(--warning);
@@ -2600,7 +2534,7 @@ button {
 .stage-rail::before {
   content: '';
   position: absolute;
-  top: 13px;
+  top: 11px;
   left: 10%;
   right: 10%;
   height: 2px;
@@ -2631,20 +2565,20 @@ button {
   gap: 7px;
   min-width: 0;
   color: var(--faint);
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.3;
   text-align: center;
 }
 .stage-mark {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border: 1px solid var(--hairline);
   border-radius: 50%;
   background: var(--surface);
   color: var(--faint);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -2703,8 +2637,8 @@ button {
 .activity-note {
   margin: 8px 0 0;
   color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 12px;
+  line-height: 1.45;
 }
 .activity.is-complete .activity-note {
   color: var(--success);
@@ -2730,33 +2664,24 @@ button {
 }
 
 @media (max-width: 560px) {
-  /* Five labels cannot share a phone row without colliding. A vertical
-     checklist keeps every label at a readable size. */
   .stage-rail {
-    display: flex;
-    flex-direction: column;
     gap: 2px;
-    margin-top: 6px;
   }
   .stage-rail::before {
-    display: none;
+    top: 10px;
+    left: 9%;
+    right: 9%;
   }
   .stage-rail li {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 10px;
-    padding: 5px 0;
-    font-size: 13px;
-    text-align: left;
+    gap: 6px;
+    font-size: 10px;
   }
   .stage-mark {
-    width: 24px;
-    height: 24px;
-    flex: none;
+    width: 22px;
+    height: 22px;
   }
   .activity-note {
-    font-size: 12.5px;
+    font-size: 11.5px;
   }
 }
 
@@ -2771,7 +2696,7 @@ button {
   gap: 28px 22px;
 }
 .tile-art {
-  border-radius: 12px;
+  border-radius: 13px;
 }
 .tile-badge {
   position: absolute;
@@ -2783,7 +2708,7 @@ button {
   border-radius: 7px;
   background: rgba(0, 0, 0, 0.62);
   color: #fff;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: 0.01em;
@@ -2857,7 +2782,7 @@ button {
 }
 .footer-links .text-button {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
 }
 .footer-links .text-button:hover {
   color: var(--ink);
@@ -3283,16 +3208,10 @@ button {
     padding-top: 0;
   }
   .save-row .quiet-button {
-    height: 44px;
-  }
-  .save-row input {
-    height: 44px;
-  }
-  .mode-quick .mode-btn {
-    height: 44px;
+    height: 40px;
   }
   .connection-pill {
-    height: 44px;
+    height: 40px;
   }
   .composer-footer {
     align-items: stretch;
@@ -3313,20 +3232,14 @@ button {
     margin-left: 42px;
   }
   .activity-card {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    flex-wrap: wrap;
   }
-  .wave {
-    display: none;
-  }
-  .activity-copy,
-  .activity-actions,
-  .stage-rail,
-  .activity-detail {
-    grid-column: 1;
+  .activity-copy {
+    flex-basis: calc(100% - 58px);
   }
   .activity-actions {
     flex-direction: row;
+    flex: 1 1 100%;
     justify-content: flex-end;
   }
   .filmstrip {
@@ -3457,6 +3370,12 @@ button {
     gap: 12px;
     padding: 14px;
   }
+  .wave {
+    display: none;
+  }
+  .activity-copy {
+    flex-basis: 100%;
+  }
   .activity-actions {
     justify-content: stretch;
   }
@@ -3489,7 +3408,7 @@ button {
     padding: 0 9px;
   }
   .tile-actions button {
-    min-height: 44px;
+    min-height: 32px;
   }
   .settings-row {
     flex-direction: column;
@@ -3560,8 +3479,7 @@ button {
   .toast-region {
     left: 16px;
     right: 16px;
-    top: 68px;
-    bottom: auto;
+    bottom: 16px;
     align-items: stretch;
   }
   .toast {
@@ -3588,41 +3506,24 @@ button {
    and the primary controls reach 40px. */
 @media (max-width: 760px) {
   .icon-button {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
   }
   .quiet-button {
-    height: 44px;
+    height: 40px;
   }
   .segmented button {
-    min-height: 40px;
+    min-height: 34px;
   }
   .tile-actions button {
-    min-height: 44px;
-  }
-  .tile-more-button {
-    width: 44px;
-    height: 44px;
+    min-height: 34px;
   }
   .modal-close {
-    width: 44px;
-    height: 44px;
+    width: 38px;
+    height: 38px;
   }
   .track-detail .track-actions button {
-    min-height: 44px;
-  }
-  .select-trigger,
-  .search-control input[type='search'] {
-    height: 44px;
-  }
-  .library-selection-actions .quiet-button,
-  .library-selection-actions .text-button,
-  .footer-links .text-button,
-  .text-button {
-    min-height: 44px;
-  }
-  .library-menu button {
-    min-height: 44px;
+    min-height: 34px;
   }
   /* The switch is the whole target, so grow it past the 24px floor instead of
      only enlarging the visible track. */
@@ -3745,25 +3646,6 @@ button {
   }
 }
 @media (max-width: 500px) {
-  /* Anchor the tile menu to the whole action row so it cannot slide off the
-     left edge of a narrow tile. */
-  .tile-more {
-    position: static;
-  }
-  .tile-more-menu {
-    left: 0;
-    right: 0;
-    min-width: 0;
-  }
-  .quality-section {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-  .quality-hint {
-    grid-column: 1;
-    justify-self: start;
-    margin-top: 0;
-  }
   .save-row[data-kind] {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 7px;
@@ -3790,9 +3672,9 @@ button {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  padding: 3px 8px;
+  padding: 2px 7px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.4;
   overflow: hidden;

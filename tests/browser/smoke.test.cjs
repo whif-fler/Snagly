@@ -116,8 +116,8 @@ test('browser smoke: connect, download, mobile layout, settings', { timeout: 120
   await page.waitForLoadState('networkidle');
 
   // The composer and the server-driven connection state must both be live. The
-  // empty-state copy switches from "Connecting…" to the cloud promise only once
-  // /api/session answered, so this doubles as the "actually connected" assertion.
+  // empty-state copy only mentions retention hours once /api/session answered,
+  // so this doubles as the "actually connected" assertion.
   await page.waitForSelector('#downloadButton:not([disabled])', { timeout: 15_000 });
   const helpersLoaded = await page.evaluate(
     () =>
@@ -166,7 +166,7 @@ test('browser smoke: connect, download, mobile layout, settings', { timeout: 120
   await page.waitForFunction(
     () => {
       const note = document.querySelector('#emptyText')?.textContent || '';
-      return /ready to save/i.test(note) && !/connecting/i.test(note);
+      return /deleted after/i.test(note) && !/checking/i.test(note);
     },
     { timeout: 15_000 }
   );

@@ -33,10 +33,10 @@
   const SESSION_TIMEOUT_MS = 8000;
 
   function sessionStatusError(status) {
-    if (status === 401 || status === 403) return 'Snagly did not accept the session.';
-    if (status === 429) return 'Snagly is busy right now.';
-    if (status >= 500) return 'Snagly had a problem.';
-    return `Snagly responded with ${status}.`;
+    if (status === 401 || status === 403) return 'This server did not accept the session.';
+    if (status === 429) return 'The server is busy right now.';
+    if (status >= 500) return 'The server had a problem.';
+    return `The server responded with ${status}.`;
   }
 
   /**
@@ -46,7 +46,7 @@
   async function probeSession({ fetchImpl, timeoutMs = SESSION_TIMEOUT_MS } = {}) {
     const doFetch = fetchImpl || (typeof fetch === 'function' ? fetch : null);
     if (!doFetch) {
-      return { mode: 'unknown', error: 'This browser cannot reach Snagly.' };
+      return { mode: 'unknown', error: 'This browser cannot contact the server.' };
     }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -66,7 +66,7 @@
         return {
           mode: 'unknown',
           status: res.status,
-          error: 'Snagly sent an unexpected response.'
+          error: 'The server sent an unexpected session response.'
         };
       }
       return { mode, data, status: res.status };
@@ -74,7 +74,7 @@
       const timedOut = err?.name === 'AbortError';
       return {
         mode: 'unknown',
-        error: timedOut ? 'Snagly did not respond in time.' : 'Snagly could not be reached.'
+        error: timedOut ? 'The server did not respond in time.' : 'The server could not be reached.'
       };
     } finally {
       clearTimeout(timer);
@@ -83,8 +83,8 @@
 
   function connectionMessage({ mode, connection, error } = {}) {
     if (runtimeOf(mode) !== 'unknown') return '';
-    if (connection === 'checking') return 'Connecting to Snagly…';
-    return `${error || 'Snagly could not be reached.'} Retrying automatically…`;
+    if (connection === 'checking') return 'Checking which Snagly runtime is serving this page.';
+    return `${error || 'The server could not be reached.'} Retrying automatically…`;
   }
 
   function phaseText(phase) {
@@ -207,7 +207,7 @@
       if (issues) return `${done} of ${count} tracks ready, ${issues}`;
       return `${noun} downloaded`;
     }
-    return 'Connecting…';
+    return 'Waiting for the server.';
   }
 
   function folderName(value) {
@@ -234,27 +234,25 @@
   }
 
   function cloudRetentionNotice(hours) {
-    return `Downloads are deleted after ${hoursLabel(
+    return `Files are processed on our server and deleted after ${hoursLabel(
       hours
-    )}. Save the ones you want to keep before they expire.`;
+    )}. Save them to your device before they expire.`;
   }
 
   function footerCopy(mode, hours) {
     const runtime = runtimeOf(mode);
     if (runtime === 'cloud') return cloudRetentionNotice(hours);
     if (runtime === 'local') return 'Snagly runs on this computer. Nothing is uploaded.';
-    return 'Connecting…';
+    return 'Checking this Snagly server…';
   }
 
-  function emptyCopy(mode) {
+  function emptyCopy(mode, hours) {
     const runtime = runtimeOf(mode);
-    if (runtime === 'cloud') {
-      return 'Paste a link above. Finished downloads appear here, ready to save to your device.';
-    }
+    if (runtime === 'cloud') return cloudRetentionNotice(hours);
     if (runtime === 'local') {
       return 'Paste a playlist or video above. Finished downloads appear here with their folder location.';
     }
-    return 'Connecting…';
+    return 'Checking this Snagly server…';
   }
 
   function expiryText(expiresAt, now = Date.now()) {
@@ -291,7 +289,7 @@
 
   function publicVideosNote(mode) {
     return modeOf(mode) === 'cloud'
-      ? 'Public videos work by default. Private, age-restricted, and members-only videos may not be available.'
+      ? 'Public videos work by default. Private, age-restricted and members-only videos may stay unavailable on this instance.'
       : '';
   }
 
